@@ -59,7 +59,8 @@ pub fn parse_frame_type<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrameType
 /// Parse a full AMQP Frame (with contents)
 ///
 /// Malformed input is a `nom::Err::Failure`: only missing bytes give
-/// `nom::Err::Incomplete`.
+/// `nom::Err::Incomplete`. Frames that break the channel rules still parse:
+/// [`AMQPFrame::is_valid`] tells them apart.
 pub fn parse_frame<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrame> {
     context(
         "parse_frame",
@@ -201,6 +202,59 @@ mod test {
         assert!(matches!(
             parse_frame(&[8, 0, 0, 0, 0, 0, 0][..]),
             Err(nom::Err::Incomplete(_))
+        ));
+    }
+
+    #[test]
+    fn channel_rules_are_enforced_when_generating_and_left_to_callers_when_parsing() {
+        let refused = |frame: &AMQPFrame| {
+            matches!(
+                cookie_factory::gen_simple(gen_frame(frame), Vec::new()),
+                Err(GenError::CustomError(INVALID_FRAME))
+            )
+        };
+        let open = AMQPClass::Connection(connection::AMQPMethod::Open(connection::Open::default()));
+        let connection = AMQPFrame::Method(1, open.clone());
+        assert!(refused(&connection));
+        assert!(refused(&AMQPFrame::Method(
+            0,
+            AMQPClass::Channel(channel::AMQPMethod::Open(channel::Open::default())),
+        )));
+        assert!(refused(&AMQPFrame::Body(0, b"payload".to_vec())));
+        let header = |class_id| AMQPContentHeader {
+            class_id,
+            body_size: 0,
+            properties: basic::AMQPProperties::default(),
+        };
+        assert!(!refused(&AMQPFrame::Header(1, header(basic::CLASS_ID))));
+        assert!(refused(&AMQPFrame::Header(0, header(basic::CLASS_ID))));
+        assert!(refused(&AMQPFrame::Header(1, header(connection::CLASS_ID))));
+        assert!(refused(&AMQPFrame::InvalidHeartbeat(5)));
+        let mut encoded =
+            cookie_factory::gen_simple(gen_frame(&AMQPFrame::Method(0, open)), Vec::new()).unwrap();
+        encoded[2] = 1;
+        assert_eq!(parse_frame(encoded.as_slice()), Ok((&[][..], connection)));
+        assert_eq!(
+            parse_frame(&[3, 0, 0, 0, 0, 0, 1, 42, 206][..]),
+            Ok((&[][..], AMQPFrame::Body(0, vec![42])))
+        );
+        // A content header for class 10 (connection), which only the basic
+        // class may have, on channel 1: weight 0, body size 0, no property flags
+        let header = [
+            2, 0, 1, 0, 0, 0, 14, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 206,
+        ];
+        assert!(matches!(
+            parse_frame(&header[..]),
+            Ok((
+                _,
+                AMQPFrame::Header(
+                    1,
+                    AMQPContentHeader {
+                        class_id: connection::CLASS_ID,
+                        ..
+                    }
+                )
+            ))
         ));
     }
 

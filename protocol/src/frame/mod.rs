@@ -3,7 +3,10 @@ mod structs;
 pub use self::{generation::gen_frame, parsing::parse_frame, structs::*};
 
 pub use crate::types::{
-    generation::{BackToTheBuffer, GenError, GenResult, SerializeFn},
+    generation::{
+        BackToTheBuffer, GenError, GenResult, INVALID_FRAME, INVALID_LENGTH, INVALID_VALUE,
+        NESTING_TOO_DEEP, SerializeFn,
+    },
     parsing::{ParserError, ParserResult},
 };
 pub use cookie_factory::WriteContext;

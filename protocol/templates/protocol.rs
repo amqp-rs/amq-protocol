@@ -119,7 +119,7 @@ use self::{{snake class.name}}::parse_{{snake class.name}};
 pub fn parse_class<I: ParsableInput>(i: I) -> ParserResult<I, AMQPClass> {
     context("parse_class", map_opt(flat_map(parse_id, |id| move |i| match id {
         {{#each protocol.classes as |class| ~}}
-        {{class.id}} => map(map(parse_{{snake class.name false}}, AMQPClass::{{camel class.name}}), Some).parse(i),
+        {{snake class.name}}::CLASS_ID => map(map(parse_{{snake class.name false}}, AMQPClass::{{camel class.name}}), Some).parse(i),
         {{/each ~}}
         _ => Ok((i, None)),
     }), std::convert::identity)).parse(i)
@@ -150,7 +150,7 @@ impl AMQPClass {
     pub fn get_amqp_class_id(&self) -> Identifier {
         match self {
             {{#each protocol.classes as |class| ~}}
-            AMQPClass::{{camel class.name}}(_) => {{class.id}},
+            AMQPClass::{{camel class.name}}(_) => {{snake class.name}}::CLASS_ID,
             {{/each ~}}
         }
     }
@@ -173,6 +173,9 @@ impl AMQPClass {
 pub mod {{snake class.name}} {
     use super::*;
 
+    /// The AMQP class id of {{class.name}} (Generated)
+    pub const CLASS_ID: Identifier = {{class.id}};
+
     /// Parse {{class.name}} (Generated)
     pub fn parse_{{snake class.name false}}<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
         context("parse_{{snake class.name false}}", map_opt(flat_map(parse_id, |id| move |i| match id {
@@ -187,7 +190,7 @@ pub mod {{snake class.name}} {
     #[must_use]
     pub fn gen_{{snake class.name false}}<'a, W: Write + BackToTheBuffer + 'a>(method: &'a AMQPMethod) -> impl SerializeFn<W> + 'a {
         cookie_factory::sequence::pair(
-            gen_id({{class.id}}),
+            gen_id(CLASS_ID),
             move |input| match *method {
                 {{#each class.methods as |method| ~}}
                 AMQPMethod::{{camel method.name}}(ref {{snake method.name}}) => {
@@ -258,7 +261,7 @@ pub mod {{snake class.name}} {
         /// Get the AMQP class id for {{method.name}} (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            {{class.id}}
+            CLASS_ID
         }
 
         /// Get the AMQP method id for {{method.name}} (Generated)

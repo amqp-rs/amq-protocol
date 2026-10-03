@@ -228,14 +228,18 @@ pub fn parse_class<I: ParsableInput>(i: I) -> ParserResult<I, AMQPClass> {
         map_opt(
             flat_map(parse_id, |id| {
                 move |i| match id {
-                    60 => map(map(parse_basic, AMQPClass::Basic), Some).parse(i),
-                    10 => map(map(parse_connection, AMQPClass::Connection), Some).parse(i),
-                    20 => map(map(parse_channel, AMQPClass::Channel), Some).parse(i),
-                    30 => map(map(parse_access, AMQPClass::Access), Some).parse(i),
-                    40 => map(map(parse_exchange, AMQPClass::Exchange), Some).parse(i),
-                    50 => map(map(parse_queue, AMQPClass::Queue), Some).parse(i),
-                    90 => map(map(parse_tx, AMQPClass::Tx), Some).parse(i),
-                    85 => map(map(parse_confirm, AMQPClass::Confirm), Some).parse(i),
+                    basic::CLASS_ID => map(map(parse_basic, AMQPClass::Basic), Some).parse(i),
+                    connection::CLASS_ID => {
+                        map(map(parse_connection, AMQPClass::Connection), Some).parse(i)
+                    }
+                    channel::CLASS_ID => map(map(parse_channel, AMQPClass::Channel), Some).parse(i),
+                    access::CLASS_ID => map(map(parse_access, AMQPClass::Access), Some).parse(i),
+                    exchange::CLASS_ID => {
+                        map(map(parse_exchange, AMQPClass::Exchange), Some).parse(i)
+                    }
+                    queue::CLASS_ID => map(map(parse_queue, AMQPClass::Queue), Some).parse(i),
+                    tx::CLASS_ID => map(map(parse_tx, AMQPClass::Tx), Some).parse(i),
+                    confirm::CLASS_ID => map(map(parse_confirm, AMQPClass::Confirm), Some).parse(i),
                     _ => Ok((i, None)),
                 }
             }),
@@ -288,14 +292,14 @@ impl AMQPClass {
     #[must_use]
     pub fn get_amqp_class_id(&self) -> Identifier {
         match self {
-            AMQPClass::Basic(_) => 60,
-            AMQPClass::Connection(_) => 10,
-            AMQPClass::Channel(_) => 20,
-            AMQPClass::Access(_) => 30,
-            AMQPClass::Exchange(_) => 40,
-            AMQPClass::Queue(_) => 50,
-            AMQPClass::Tx(_) => 90,
-            AMQPClass::Confirm(_) => 85,
+            AMQPClass::Basic(_) => basic::CLASS_ID,
+            AMQPClass::Connection(_) => connection::CLASS_ID,
+            AMQPClass::Channel(_) => channel::CLASS_ID,
+            AMQPClass::Access(_) => access::CLASS_ID,
+            AMQPClass::Exchange(_) => exchange::CLASS_ID,
+            AMQPClass::Queue(_) => queue::CLASS_ID,
+            AMQPClass::Tx(_) => tx::CLASS_ID,
+            AMQPClass::Confirm(_) => confirm::CLASS_ID,
         }
     }
 
@@ -376,6 +380,9 @@ impl AMQPClass {
 /// basic (generated)
 pub mod basic {
     use super::*;
+
+    /// The AMQP class id of basic (Generated)
+    pub const CLASS_ID: Identifier = 60;
 
     /// Parse basic (Generated)
     pub fn parse_basic<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -476,7 +483,7 @@ pub mod basic {
     pub fn gen_basic<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(60), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Qos(ref qos) => gen_qos(qos)(input),
             AMQPMethod::QosOk(ref qos_ok) => gen_qos_ok(qos_ok)(input),
             AMQPMethod::Consume(ref consume) => gen_consume(consume)(input),
@@ -552,7 +559,7 @@ pub mod basic {
         /// Get the AMQP class id for qos (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for qos (Generated)
@@ -599,7 +606,7 @@ pub mod basic {
         /// Get the AMQP class id for qos-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for qos-ok (Generated)
@@ -647,7 +654,7 @@ pub mod basic {
         /// Get the AMQP class id for consume (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for consume (Generated)
@@ -709,7 +716,7 @@ pub mod basic {
         /// Get the AMQP class id for consume-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for consume-ok (Generated)
@@ -749,7 +756,7 @@ pub mod basic {
         /// Get the AMQP class id for cancel (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for cancel (Generated)
@@ -797,7 +804,7 @@ pub mod basic {
         /// Get the AMQP class id for cancel-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for cancel-ok (Generated)
@@ -841,7 +848,7 @@ pub mod basic {
         /// Get the AMQP class id for publish (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for publish (Generated)
@@ -902,7 +909,7 @@ pub mod basic {
         /// Get the AMQP class id for return (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for return (Generated)
@@ -962,7 +969,7 @@ pub mod basic {
         /// Get the AMQP class id for deliver (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for deliver (Generated)
@@ -1021,7 +1028,7 @@ pub mod basic {
         /// Get the AMQP class id for get (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for get (Generated)
@@ -1079,7 +1086,7 @@ pub mod basic {
         /// Get the AMQP class id for get-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for get-ok (Generated)
@@ -1133,7 +1140,7 @@ pub mod basic {
         /// Get the AMQP class id for get-empty (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for get-empty (Generated)
@@ -1173,7 +1180,7 @@ pub mod basic {
         /// Get the AMQP class id for ack (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for ack (Generated)
@@ -1223,7 +1230,7 @@ pub mod basic {
         /// Get the AMQP class id for reject (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for reject (Generated)
@@ -1271,7 +1278,7 @@ pub mod basic {
         /// Get the AMQP class id for recover-async (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for recover-async (Generated)
@@ -1316,7 +1323,7 @@ pub mod basic {
         /// Get the AMQP class id for recover (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for recover (Generated)
@@ -1358,7 +1365,7 @@ pub mod basic {
         /// Get the AMQP class id for recover-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for recover-ok (Generated)
@@ -1398,7 +1405,7 @@ pub mod basic {
         /// Get the AMQP class id for nack (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            60
+            CLASS_ID
         }
 
         /// Get the AMQP method id for nack (Generated)
@@ -1824,6 +1831,9 @@ pub mod basic {
 pub mod connection {
     use super::*;
 
+    /// The AMQP class id of connection (Generated)
+    pub const CLASS_ID: Identifier = 10;
+
     /// Parse connection (Generated)
     pub fn parse_connection<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
         context(
@@ -1912,7 +1922,7 @@ pub mod connection {
     pub fn gen_connection<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(10), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Start(ref start) => gen_start(start)(input),
             AMQPMethod::StartOk(ref start_ok) => gen_start_ok(start_ok)(input),
             AMQPMethod::Secure(ref secure) => gen_secure(secure)(input),
@@ -1984,7 +1994,7 @@ pub mod connection {
         /// Get the AMQP class id for start (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for start (Generated)
@@ -2056,7 +2066,7 @@ pub mod connection {
         /// Get the AMQP class id for start-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for start-ok (Generated)
@@ -2108,7 +2118,7 @@ pub mod connection {
         /// Get the AMQP class id for secure (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for secure (Generated)
@@ -2154,7 +2164,7 @@ pub mod connection {
         /// Get the AMQP class id for secure-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for secure-ok (Generated)
@@ -2196,7 +2206,7 @@ pub mod connection {
         /// Get the AMQP class id for tune (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for tune (Generated)
@@ -2249,7 +2259,7 @@ pub mod connection {
         /// Get the AMQP class id for tune-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for tune-ok (Generated)
@@ -2298,7 +2308,7 @@ pub mod connection {
         /// Get the AMQP class id for open (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for open (Generated)
@@ -2339,7 +2349,7 @@ pub mod connection {
         /// Get the AMQP class id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for open-ok (Generated)
@@ -2383,7 +2393,7 @@ pub mod connection {
         /// Get the AMQP class id for close (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for close (Generated)
@@ -2432,7 +2442,7 @@ pub mod connection {
         /// Get the AMQP class id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for close-ok (Generated)
@@ -2468,7 +2478,7 @@ pub mod connection {
         /// Get the AMQP class id for blocked (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for blocked (Generated)
@@ -2503,7 +2513,7 @@ pub mod connection {
         /// Get the AMQP class id for unblocked (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for unblocked (Generated)
@@ -2550,7 +2560,7 @@ pub mod connection {
         /// Get the AMQP class id for update-secret (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for update-secret (Generated)
@@ -2587,7 +2597,7 @@ pub mod connection {
         /// Get the AMQP class id for update-secret-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            10
+            CLASS_ID
         }
 
         /// Get the AMQP method id for update-secret-ok (Generated)
@@ -2616,6 +2626,9 @@ pub mod connection {
 /// channel (generated)
 pub mod channel {
     use super::*;
+
+    /// The AMQP class id of channel (Generated)
+    pub const CLASS_ID: Identifier = 20;
 
     /// Parse channel (Generated)
     pub fn parse_channel<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -2662,7 +2675,7 @@ pub mod channel {
     pub fn gen_channel<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(20), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Open(ref open) => gen_open(open)(input),
             AMQPMethod::OpenOk(ref open_ok) => gen_open_ok(open_ok)(input),
             AMQPMethod::Flow(ref flow) => gen_flow(flow)(input),
@@ -2697,7 +2710,7 @@ pub mod channel {
         /// Get the AMQP class id for open (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for open (Generated)
@@ -2732,7 +2745,7 @@ pub mod channel {
         /// Get the AMQP class id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for open-ok (Generated)
@@ -2770,7 +2783,7 @@ pub mod channel {
         /// Get the AMQP class id for flow (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for flow (Generated)
@@ -2815,7 +2828,7 @@ pub mod channel {
         /// Get the AMQP class id for flow-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for flow-ok (Generated)
@@ -2866,7 +2879,7 @@ pub mod channel {
         /// Get the AMQP class id for close (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for close (Generated)
@@ -2915,7 +2928,7 @@ pub mod channel {
         /// Get the AMQP class id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            20
+            CLASS_ID
         }
 
         /// Get the AMQP method id for close-ok (Generated)
@@ -2944,6 +2957,9 @@ pub mod channel {
 /// access (generated)
 pub mod access {
     use super::*;
+
+    /// The AMQP class id of access (Generated)
+    pub const CLASS_ID: Identifier = 30;
 
     /// Parse access (Generated)
     pub fn parse_access<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -2976,7 +2992,7 @@ pub mod access {
     pub fn gen_access<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(30), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Request(ref request) => gen_request(request)(input),
             AMQPMethod::RequestOk(ref request_ok) => gen_request_ok(request_ok)(input),
         })
@@ -3012,7 +3028,7 @@ pub mod access {
         /// Get the AMQP class id for request (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            30
+            CLASS_ID
         }
 
         /// Get the AMQP method id for request (Generated)
@@ -3065,7 +3081,7 @@ pub mod access {
         /// Get the AMQP class id for request-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            30
+            CLASS_ID
         }
 
         /// Get the AMQP method id for request-ok (Generated)
@@ -3096,6 +3112,9 @@ pub mod access {
 /// exchange (generated)
 pub mod exchange {
     use super::*;
+
+    /// The AMQP class id of exchange (Generated)
+    pub const CLASS_ID: Identifier = 40;
 
     /// Parse exchange (Generated)
     pub fn parse_exchange<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -3155,7 +3174,7 @@ pub mod exchange {
     pub fn gen_exchange<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(40), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Declare(ref declare) => gen_declare(declare)(input),
             AMQPMethod::DeclareOk(ref declare_ok) => gen_declare_ok(declare_ok)(input),
             AMQPMethod::Delete(ref delete) => gen_delete(delete)(input),
@@ -3213,7 +3232,7 @@ pub mod exchange {
         /// Get the AMQP class id for declare (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for declare (Generated)
@@ -3277,7 +3296,7 @@ pub mod exchange {
         /// Get the AMQP class id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for declare-ok (Generated)
@@ -3317,7 +3336,7 @@ pub mod exchange {
         /// Get the AMQP class id for delete (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for delete (Generated)
@@ -3366,7 +3385,7 @@ pub mod exchange {
         /// Get the AMQP class id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for delete-ok (Generated)
@@ -3410,7 +3429,7 @@ pub mod exchange {
         /// Get the AMQP class id for bind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for bind (Generated)
@@ -3466,7 +3485,7 @@ pub mod exchange {
         /// Get the AMQP class id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for bind-ok (Generated)
@@ -3510,7 +3529,7 @@ pub mod exchange {
         /// Get the AMQP class id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for unbind (Generated)
@@ -3566,7 +3585,7 @@ pub mod exchange {
         /// Get the AMQP class id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            40
+            CLASS_ID
         }
 
         /// Get the AMQP method id for unbind-ok (Generated)
@@ -3595,6 +3614,9 @@ pub mod exchange {
 /// queue (generated)
 pub mod queue {
     use super::*;
+
+    /// The AMQP class id of queue (Generated)
+    pub const CLASS_ID: Identifier = 50;
 
     /// Parse queue (Generated)
     pub fn parse_queue<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -3664,7 +3686,7 @@ pub mod queue {
     pub fn gen_queue<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(50), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Declare(ref declare) => gen_declare(declare)(input),
             AMQPMethod::DeclareOk(ref declare_ok) => gen_declare_ok(declare_ok)(input),
             AMQPMethod::Bind(ref bind) => gen_bind(bind)(input),
@@ -3726,7 +3748,7 @@ pub mod queue {
         /// Get the AMQP class id for declare (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for declare (Generated)
@@ -3794,7 +3816,7 @@ pub mod queue {
         /// Get the AMQP class id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for declare-ok (Generated)
@@ -3851,7 +3873,7 @@ pub mod queue {
         /// Get the AMQP class id for bind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for bind (Generated)
@@ -3907,7 +3929,7 @@ pub mod queue {
         /// Get the AMQP class id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for bind-ok (Generated)
@@ -3945,7 +3967,7 @@ pub mod queue {
         /// Get the AMQP class id for purge (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for purge (Generated)
@@ -3995,7 +4017,7 @@ pub mod queue {
         /// Get the AMQP class id for purge-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for purge-ok (Generated)
@@ -4039,7 +4061,7 @@ pub mod queue {
         /// Get the AMQP class id for delete (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for delete (Generated)
@@ -4093,7 +4115,7 @@ pub mod queue {
         /// Get the AMQP class id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for delete-ok (Generated)
@@ -4137,7 +4159,7 @@ pub mod queue {
         /// Get the AMQP class id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for unbind (Generated)
@@ -4188,7 +4210,7 @@ pub mod queue {
         /// Get the AMQP class id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            50
+            CLASS_ID
         }
 
         /// Get the AMQP method id for unbind-ok (Generated)
@@ -4217,6 +4239,9 @@ pub mod queue {
 /// tx (generated)
 pub mod tx {
     use super::*;
+
+    /// The AMQP class id of tx (Generated)
+    pub const CLASS_ID: Identifier = 90;
 
     /// Parse tx (Generated)
     pub fn parse_tx<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -4269,7 +4294,7 @@ pub mod tx {
     pub fn gen_tx<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(90), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Select(ref select) => gen_select(select)(input),
             AMQPMethod::SelectOk(ref select_ok) => gen_select_ok(select_ok)(input),
             AMQPMethod::Commit(ref commit) => gen_commit(commit)(input),
@@ -4304,7 +4329,7 @@ pub mod tx {
         /// Get the AMQP class id for select (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for select (Generated)
@@ -4337,7 +4362,7 @@ pub mod tx {
         /// Get the AMQP class id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for select-ok (Generated)
@@ -4370,7 +4395,7 @@ pub mod tx {
         /// Get the AMQP class id for commit (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for commit (Generated)
@@ -4403,7 +4428,7 @@ pub mod tx {
         /// Get the AMQP class id for commit-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for commit-ok (Generated)
@@ -4436,7 +4461,7 @@ pub mod tx {
         /// Get the AMQP class id for rollback (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for rollback (Generated)
@@ -4469,7 +4494,7 @@ pub mod tx {
         /// Get the AMQP class id for rollback-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            90
+            CLASS_ID
         }
 
         /// Get the AMQP method id for rollback-ok (Generated)
@@ -4498,6 +4523,9 @@ pub mod tx {
 /// confirm (generated)
 pub mod confirm {
     use super::*;
+
+    /// The AMQP class id of confirm (Generated)
+    pub const CLASS_ID: Identifier = 85;
 
     /// Parse confirm (Generated)
     pub fn parse_confirm<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
@@ -4530,7 +4558,7 @@ pub mod confirm {
     pub fn gen_confirm<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
-        cookie_factory::sequence::pair(gen_id(85), move |input| match *method {
+        cookie_factory::sequence::pair(gen_id(CLASS_ID), move |input| match *method {
             AMQPMethod::Select(ref select) => gen_select(select)(input),
             AMQPMethod::SelectOk(ref select_ok) => gen_select_ok(select_ok)(input),
         })
@@ -4556,7 +4584,7 @@ pub mod confirm {
         /// Get the AMQP class id for select (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            85
+            CLASS_ID
         }
 
         /// Get the AMQP method id for select (Generated)
@@ -4598,7 +4626,7 @@ pub mod confirm {
         /// Get the AMQP class id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
-            85
+            CLASS_ID
         }
 
         /// Get the AMQP method id for select-ok (Generated)

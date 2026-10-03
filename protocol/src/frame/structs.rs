@@ -81,6 +81,28 @@ impl AMQPFrame {
             AMQPFrame::InvalidHeartbeat(id) => *id,
         }
     }
+
+    /// Whether the frame follows the channel rules: connection methods and
+    /// heartbeats only on channel 0, other methods and content frames never on
+    /// it, and content headers only for the basic class.
+    ///
+    /// [gen_frame](crate::frame::gen_frame) refuses frames that break them,
+    /// while [parse_frame](crate::frame::parse_frame) returns them so that the
+    /// caller can answer with `connection.close`.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        match self {
+            AMQPFrame::Method(channel, method) => {
+                matches!(method, AMQPClass::Connection(_)) == (*channel == 0)
+            }
+            AMQPFrame::Header(channel, header) => {
+                *channel != 0 && header.class_id == basic::CLASS_ID
+            }
+            AMQPFrame::Body(channel, _) => *channel != 0,
+            AMQPFrame::InvalidHeartbeat(channel) => *channel == 0,
+            AMQPFrame::ProtocolHeader(_) | AMQPFrame::Heartbeat => true,
+        }
+    }
 }
 
 impl fmt::Display for AMQPFrame {

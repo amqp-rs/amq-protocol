@@ -18,6 +18,9 @@ pub const INVALID_VALUE: u32 = 2;
 /// [GenError::CustomError] code for field tables and arrays nested deeper than
 /// [MAX_FIELD_NESTING]
 pub const NESTING_TOO_DEEP: u32 = 3;
+/// [GenError::CustomError] code for a frame that breaks the channel rules, used
+/// by the `amq-protocol` frame serializer
+pub const INVALID_FRAME: u32 = 4;
 
 /// Apply a generator and serialize its length at the beginning of buffer
 #[must_use]

@@ -7,22 +7,30 @@ use cookie_factory::{combinator::slice, sequence::tuple};
 use std::io::Write;
 
 /// Serialize a frame in the given buffer
+///
+/// Frames that break the channel rules (see [`AMQPFrame::is_valid`]) are
+/// refused with `GenError::CustomError(INVALID_FRAME)`.
 #[must_use]
 pub fn gen_frame<'a, W: Write + BackToTheBuffer + 'a>(
     frame: &'a AMQPFrame,
 ) -> impl SerializeFn<W> + 'a {
-    move |x| match frame {
-        AMQPFrame::ProtocolHeader(version) => gen_protocol_header(*version)(x),
-        AMQPFrame::Heartbeat => gen_heartbeat_frame(0)(x),
-        AMQPFrame::InvalidHeartbeat(channel_id) => gen_heartbeat_frame(*channel_id)(x),
-        AMQPFrame::Method(channel_id, method) => gen_method_frame(*channel_id, method)(x),
-        AMQPFrame::Header(channel_id, header) => gen_content_header_frame(
-            *channel_id,
-            header.class_id,
-            header.body_size,
-            &header.properties,
-        )(x),
-        AMQPFrame::Body(channel_id, data) => gen_content_body_frame(*channel_id, data)(x),
+    move |x| {
+        if !frame.is_valid() {
+            return Err(GenError::CustomError(INVALID_FRAME));
+        }
+        match frame {
+            AMQPFrame::ProtocolHeader(version) => gen_protocol_header(*version)(x),
+            // is_valid only lets heartbeats through on channel 0
+            AMQPFrame::Heartbeat | AMQPFrame::InvalidHeartbeat(_) => gen_heartbeat_frame()(x),
+            AMQPFrame::Method(channel_id, method) => gen_method_frame(*channel_id, method)(x),
+            AMQPFrame::Header(channel_id, header) => gen_content_header_frame(
+                *channel_id,
+                header.class_id,
+                header.body_size,
+                &header.properties,
+            )(x),
+            AMQPFrame::Body(channel_id, data) => gen_content_body_frame(*channel_id, data)(x),
+        }
     }
 }
 
@@ -42,10 +50,10 @@ fn gen_protocol_version<W: Write>(version: ProtocolVersion) -> impl SerializeFn<
     ))
 }
 
-fn gen_heartbeat_frame<W: Write>(channel_id: ChannelId) -> impl SerializeFn<W> {
+fn gen_heartbeat_frame<W: Write>() -> impl SerializeFn<W> {
     tuple((
         gen_short_short_uint(constants::FRAME_HEARTBEAT),
-        gen_id(channel_id),
+        gen_id(0),
         gen_long_uint(0),
         gen_short_short_uint(constants::FRAME_END),
     ))
