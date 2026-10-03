@@ -8,7 +8,7 @@ use crate::{
 use nom::{
     Parser,
     bytes::streaming::{tag, take},
-    combinator::{all_consuming, flat_map, map, map_opt, map_res},
+    combinator::{all_consuming, complete, cut, eof, flat_map, map, map_opt},
     error::context,
 };
 use traits::ParsableInput;
@@ -57,43 +57,53 @@ pub fn parse_frame_type<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrameType
 }
 
 /// Parse a full AMQP Frame (with contents)
+///
+/// Malformed input is a `nom::Err::Failure`: only missing bytes give
+/// `nom::Err::Incomplete`.
 pub fn parse_frame<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrame> {
     context(
         "parse_frame",
-        flat_map(parse_frame_type, move |frame_type| {
-            move |i: I| match frame_type {
+        // More input cannot fix malformed input
+        cut(move |i: I| {
+            let (i, frame_type) = parse_frame_type(i)?;
+            let raw_frame = |i| {
+                let (i, frame) = parse_raw_frame(frame_type).parse(i)?;
+                Ok((i, frame.channel_id, frame.payload))
+            };
+            // The payload has been read in full, so running out of it
+            // means the frame is malformed, not that more input is needed
+            match frame_type {
                 AMQPFrameType::ProtocolHeader => {
                     map(parse_protocol_header, AMQPFrame::ProtocolHeader).parse(i)
                 }
-                frame_type => map_res(
-                    parse_raw_frame(frame_type),
-                    |AMQPRawFrame {
-                         channel_id,
-                         frame_type,
-                         payload,
-                     }: AMQPRawFrame<I>| match frame_type {
-                        // This should be unreachable be better have a sensitive value anyways
-                        AMQPFrameType::ProtocolHeader => {
-                            Ok(AMQPFrame::ProtocolHeader(ProtocolVersion::amqp_0_9_1()))
-                        }
-                        AMQPFrameType::Method => all_consuming(parse_class)
-                            .parse(payload)
-                            .map(|(_, m)| AMQPFrame::Method(channel_id, m)),
-                        AMQPFrameType::Header => all_consuming(parse_content_header)
-                            .parse(payload)
-                            .map(|(_, h)| AMQPFrame::Header(channel_id, h)),
-                        AMQPFrameType::Body => Ok(AMQPFrame::Body(
-                            channel_id,
-                            payload.iter_elements().collect(),
-                        )),
-                        AMQPFrameType::Heartbeat => Ok(if channel_id == 0 {
-                            AMQPFrame::Heartbeat
-                        } else {
-                            AMQPFrame::InvalidHeartbeat(channel_id)
-                        }),
-                    },
-                )
-                .parse(i),
+                AMQPFrameType::Method => {
+                    let (i, channel_id, payload) = raw_frame(i)?;
+                    let (_, method) = complete(all_consuming(parse_class)).parse(payload)?;
+                    Ok((i, AMQPFrame::Method(channel_id, method)))
+                }
+                AMQPFrameType::Header => {
+                    let (i, channel_id, payload) = raw_frame(i)?;
+                    let (_, header) =
+                        complete(all_consuming(parse_content_header)).parse(payload)?;
+                    Ok((i, AMQPFrame::Header(channel_id, header)))
+                }
+                AMQPFrameType::Body => {
+                    let (i, channel_id, payload) = raw_frame(i)?;
+                    Ok((
+                        i,
+                        AMQPFrame::Body(channel_id, payload.iter_elements().collect()),
+                    ))
+                }
+                AMQPFrameType::Heartbeat => {
+                    let (i, channel_id, payload) = raw_frame(i)?;
+                    eof.parse(payload)?;
+                    let frame = if channel_id == 0 {
+                        AMQPFrame::Heartbeat
+                    } else {
+                        AMQPFrame::InvalidHeartbeat(channel_id)
+                    };
+                    Ok((i, frame))
+                }
             }
         }),
     )
@@ -169,6 +179,29 @@ mod test {
             parse_frame(&[8, 0, 1, 0, 0, 0, 0, 206][..]),
             Ok((&[][..], AMQPFrame::InvalidHeartbeat(1)))
         );
+    }
+
+    #[test]
+    fn malformed_frames_are_hard_failures() {
+        for (input, case) in [
+            (&b"AXYZ\0\0\x09\x01"[..], "malformed protocol header"),
+            // The raw frame is complete, so this cannot be a request for more input
+            (&[1, 0, 1, 0, 0, 0, 2, 0, 60, 206], "truncated method"),
+            (&[2, 0, 1, 0, 0, 0, 2, 0, 60, 206], "truncated header"),
+            (&[8, 0, 0, 0, 0, 0, 0, 0], "wrong frame end"),
+            (&[8, 0, 0, 0, 0, 0, 1, 7, 206], "heartbeat with a payload"),
+            (&[7, 0, 0, 0, 0, 0, 0, 206], "unknown frame type"),
+        ] {
+            assert!(
+                matches!(parse_frame(input), Err(nom::Err::Failure(_))),
+                "{case}"
+            );
+        }
+        // Missing bytes are still a request for more input
+        assert!(matches!(
+            parse_frame(&[8, 0, 0, 0, 0, 0, 0][..]),
+            Err(nom::Err::Incomplete(_))
+        ));
     }
 
     #[test]
