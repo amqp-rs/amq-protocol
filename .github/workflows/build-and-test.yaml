@@ -23,6 +23,11 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         rust: [stable]
         include:
+          # amq-protocol-tcp's amqps refusal without a TLS backend, which does
+          # not depend on the OS or the toolchain
+          - os: ubuntu-latest
+            rust: stable
+            test-runs: -p amq-protocol-tcp --no-default-features
           - os: ubuntu-latest
             rust: nightly
           - os: ubuntu-latest
@@ -35,3 +40,4 @@ jobs:
       - uses: amqp-rs/actions/build@main
         with:
           rust: ${{ matrix.rust }}
+          test-runs: ${{ matrix.test-runs }}

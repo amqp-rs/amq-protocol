@@ -102,8 +102,23 @@ pub trait AMQPUriTcpExt {
         Self: Sized;
 }
 
+/// Refuse `amqps://` when the TLS upgrade has no backend and would return the
+/// plain stream. `has_tls` is [`tcp_stream::HAS_TLS`] for the blocking upgrade
+/// and [`tcp_stream::HAS_ASYNC_TLS`] for the async one: tcp-stream reports the
+/// backends it was built with, including those other crates enable.
+fn ensure_tls_backend(scheme: &AMQPScheme, has_tls: bool) -> io::Result<()> {
+    if *scheme == AMQPScheme::AMQPS && !has_tls {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "AMQPS requires a TLS backend",
+        ));
+    }
+    Ok(())
+}
+
 impl AMQPUriTcpExt for AMQPUri {
     fn connect_with_config(&self, config: TLSConfig<'_, '_, '_>) -> HandshakeResult {
+        ensure_tls_backend(&self.scheme, tcp_stream::HAS_TLS)?;
         cfg_if! {
             if #[cfg(feature = "hickory-dns")] {
                 let uri = async_rs::HickoryToSocketAddrs::new(self.authority.host.clone(), self.authority.port);
@@ -140,8 +155,9 @@ impl AMQPUriTcpExt for AMQPUri {
                 let uri = runtime.to_socket_addrs((self.authority.host.clone(), self.authority.port));
             }
         }
-        trace!(uri = ?uri, "Connecting.");
         async move {
+            ensure_tls_backend(&self.scheme, tcp_stream::HAS_ASYNC_TLS)?;
+            trace!(uri = ?uri, "Connecting.");
             let stream = AsyncTcpStream::connect(runtime, uri).await?;
             let stream = match self.scheme {
                 AMQPScheme::AMQP => stream,
@@ -150,4 +166,44 @@ impl AMQPUriTcpExt for AMQPUri {
             Ok(stream)
         }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn amqps_requires_a_tls_backend() {
+        for has_tls in [false, true] {
+            assert!(ensure_tls_backend(&AMQPScheme::AMQP, has_tls).is_ok());
+            assert_eq!(
+                ensure_tls_backend(&AMQPScheme::AMQPS, has_tls).is_ok(),
+                has_tls
+            );
+        }
+    }
+
+    #[test]
+    fn blocking_connect_refuses_amqps_without_a_tls_backend() {
+        // With a backend, this would open a connection
+        if tcp_stream::HAS_TLS {
+            return;
+        }
+        let uri: AMQPUri = "amqps://127.0.0.1:1/".parse().unwrap();
+        assert!(matches!(
+            uri.connect(),
+            Err(HandshakeError::Failure(err)) if err.kind() == io::ErrorKind::Unsupported
+        ));
+    }
+
+    // Every TLS feature gives tcp-stream both backends. Checking the tests of
+    // each feature alone evaluates this, vendored-openssl included, which
+    // gets there through openssl.
+    #[cfg(any(
+        feature = "rustls-common",
+        feature = "native-tls",
+        feature = "openssl",
+        feature = "vendored-openssl"
+    ))]
+    const _: () = assert!(tcp_stream::HAS_TLS && tcp_stream::HAS_ASYNC_TLS);
 }
