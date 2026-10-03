@@ -58,7 +58,8 @@ pub enum AMQPFrame {
     Body(ChannelId, Vec<u8>),
     /// Heartbeat frame (Channel 0 enforced as per specifications)
     Heartbeat,
-    /// Invalid Heartbeat frame (With configurable ChannelId, not following specifications)
+    /// Heartbeat frame on a channel other than 0, which the specification
+    /// forbids (see [AMQPFrame::is_valid])
     InvalidHeartbeat(ChannelId),
 }
 

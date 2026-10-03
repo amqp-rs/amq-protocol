@@ -10,6 +10,16 @@
 //!
 //! Parses `amqp://` and `amqps://` URIs into an [`AMQPUri`] struct and
 //! provides `Display` / `FromStr` implementations for round-tripping.
+//!
+//! Parsing follows the RabbitMQ URI spec, except that a virtual host holding an
+//! unescaped `/` is accepted as written (`amqp://host/a/b` selects `a/b`). The
+//! virtual host is read verbatim, explicitly empty credentials are kept, and an
+//! authority without a host gets the default one. URIs that cannot be used are
+//! refused: those without `://` after the scheme, fragments, virtual hosts over
+//! 255 bytes or containing NUL, hosts containing NUL, an unescaped backslash
+//! after the host, where Url would end the port, and credentials containing NUL
+//! with SASL PLAIN, the default mechanism. A zero `connection_timeout` means no
+//! timeout.
 
 use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, Redacted, is_sendable_short_string};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};

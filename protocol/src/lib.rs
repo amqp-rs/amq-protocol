@@ -13,13 +13,20 @@
 //! code-generated [`protocol`] module (produced from the RabbitMQ spec), plus
 //! [`auth`] helpers and [`frame`] serialisation/deserialisation utilities.
 //!
+//! [`frame::parse_frame`] returns frames that break the channel rules, so that
+//! the caller can answer them with `connection.close`, and
+//! [`frame::gen_frame`] refuses to write them; [`frame::AMQPFrame::is_valid`]
+//! tells them apart.
+//!
 //! # Feature flags
 //!
-//! ## Async runtime (pick exactly one)
+//! ## Async runtime (pick at most one)
+//!
+//! No runtime is enabled by default; select one for async TCP connections.
 //!
 //! | Flag | Notes |
 //! |------|-------|
-//! | `tokio` *(default)* | Requires a running Tokio runtime |
+//! | `tokio` | Requires a running Tokio runtime |
 //! | `smol` | Uses the smol executor |
 //! | `async-global-executor` | Uses async-global-executor |
 //!
@@ -30,6 +37,7 @@
 //! | `rustls` *(default)* | TLS via rustls |
 //! | `native-tls` | TLS via the platform's native library |
 //! | `openssl` | TLS via OpenSSL |
+//! | `vendored-openssl` | `openssl`, with OpenSSL built from source |
 //!
 //! ## Rustls certificate store (only when `rustls` is active)
 //!

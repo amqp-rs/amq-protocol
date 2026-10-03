@@ -14,9 +14,15 @@
 //! [`TcpStream`] — with or without TLS — according to
 //! the URI scheme and the active runtime/TLS feature flags.
 //!
+//! Connecting to an `amqps://` URI returns an `Unsupported` error before
+//! opening a socket when tcp-stream has no TLS backend for it: a blocking one
+//! for [`connect`](AMQPUriTcpExt::connect), an async one for
+//! [`connect_async`](AMQPUriTcpExt::connect_async). Cargo unifies features, so
+//! backends that other crates enable on tcp-stream count too.
+//!
 //! # Feature flags
 //!
-//! ## Async runtime (pick exactly one)
+//! ## Async runtime (pick at most one)
 //!
 //! | Flag | Notes |
 //! |------|-------|
@@ -31,6 +37,7 @@
 //! | `rustls` *(default)* | TLS via rustls |
 //! | `native-tls` | TLS via the platform's native library |
 //! | `openssl` | TLS via OpenSSL |
+//! | `vendored-openssl` | `openssl`, with OpenSSL built from source |
 //!
 //! ## Rustls certificate store (only when `rustls` is active)
 //!

@@ -9,7 +9,9 @@ use std::io::Write;
 /// Serialize a frame in the given buffer
 ///
 /// Frames that break the channel rules (see [`AMQPFrame::is_valid`]) are
-/// refused with `GenError::CustomError(INVALID_FRAME)`.
+/// refused with `GenError::CustomError(INVALID_FRAME)`. Method arguments,
+/// content properties and bodies fail with the codes of the serializers in
+/// [`crate::types::generation`].
 #[must_use]
 pub fn gen_frame<'a, W: Write + BackToTheBuffer + 'a>(
     frame: &'a AMQPFrame,

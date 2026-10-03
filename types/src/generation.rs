@@ -23,6 +23,9 @@ pub const NESTING_TOO_DEEP: u32 = 3;
 pub const INVALID_FRAME: u32 = 4;
 
 /// Apply a generator and serialize its length at the beginning of buffer
+///
+/// Fails with [INVALID_LENGTH] when the generator writes over [u32::MAX]
+/// bytes, and with the generator's own errors.
 #[must_use]
 pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl SerializeFn<W> {
     back_to_the_buffer(
@@ -38,6 +41,12 @@ pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl
 }
 
 /// Generate the [AMQPValue](../type.AMQPValue.html) in the given buffer (x)
+///
+/// Fails with [INVALID_VALUE] for a short string containing NUL and for a
+/// short-string value inside a field table or array, which has no field type
+/// tag; with [INVALID_LENGTH] for a value too long for its length prefix; and
+/// with [NESTING_TOO_DEEP] for field tables or arrays nested deeper than
+/// [MAX_FIELD_NESTING] levels.
 #[must_use]
 pub fn gen_raw_value<'a, W: Write + BackToTheBuffer + 'a>(
     v: &'a AMQPValue,
@@ -75,6 +84,9 @@ fn gen_raw_value_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
 }
 
 /// Generate the [AMQPValue](../type.AMQPValue.html) preceded with its [AMQPType](../type.AMQPType.html) in the given buffer (x)
+///
+/// Fails with [INVALID_VALUE] for an [AMQPValue::ShortString], which has no
+/// field type tag, and with the error of the value's own serializer otherwise.
 #[must_use]
 pub fn gen_value<'a, W: Write + BackToTheBuffer + 'a>(
     v: &'a AMQPValue,
@@ -182,6 +194,9 @@ pub fn gen_decimal_value<W: Write>(d: DecimalValue) -> impl SerializeFn<W> {
 }
 
 /// Generate the [ShortString](../type.ShortString.html) in the given buffer (x)
+///
+/// Fails with [INVALID_LENGTH] over [MAX_SHORT_STRING_LENGTH] bytes and with
+/// [INVALID_VALUE] if it contains NUL.
 #[must_use]
 pub fn gen_short_string<'a, W: Write + 'a>(s: &'a str) -> impl SerializeFn<W> + 'a {
     move |x| {
@@ -203,6 +218,8 @@ pub(crate) fn short_string_len(s: &str) -> Result<ShortShortUInt, GenError> {
 }
 
 /// Generate the [LongString](../type.LongString.html) in the given buffer (x)
+///
+/// Fails with [INVALID_LENGTH] over [u32::MAX] bytes.
 #[must_use]
 pub fn gen_long_string<'a, W: Write + 'a>(s: &'a [u8]) -> impl SerializeFn<W> + 'a {
     move |x| pair(gen_long_uint(long_uint_len(s.len())?), slice(s))(x)
@@ -215,6 +232,10 @@ fn long_uint_len<L: TryInto<LongUInt>>(len: L) -> Result<LongUInt, GenError> {
 }
 
 /// Generate the [FieldArray](../type.FieldArray.html) in the given buffer (x)
+///
+/// Fails with [NESTING_TOO_DEEP] when nested deeper than [MAX_FIELD_NESTING]
+/// levels, with [INVALID_LENGTH] over [u32::MAX] bytes, and with the error of
+/// any value it holds.
 #[must_use]
 pub fn gen_field_array<'a, W: Write + BackToTheBuffer + 'a>(
     a: &'a FieldArray,
@@ -238,6 +259,10 @@ pub fn gen_timestamp<W: Write>(t: Timestamp) -> impl SerializeFn<W> {
 }
 
 /// Generate the [FieldTable](../type.FieldTable.html) in the given buffer (x)
+///
+/// Fails with [NESTING_TOO_DEEP] when nested deeper than [MAX_FIELD_NESTING]
+/// levels, with [INVALID_LENGTH] over [u32::MAX] bytes, and with the error of
+/// any key or value it holds.
 #[must_use]
 pub fn gen_field_table<'a, W: Write + BackToTheBuffer + 'a>(
     t: &'a FieldTable,
@@ -263,6 +288,8 @@ fn gen_field_entry<'a, W: Write + BackToTheBuffer + 'a>(
 }
 
 /// Generate the [ByteArray](../type.ByteArray.html) in the given buffer (x)
+///
+/// Fails with [INVALID_LENGTH] over [u32::MAX] bytes.
 #[must_use]
 pub fn gen_byte_array<'a, W: Write + 'a>(a: &'a ByteArray) -> impl SerializeFn<W> + 'a {
     gen_long_string(a.as_slice())

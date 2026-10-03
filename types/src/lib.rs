@@ -11,6 +11,13 @@
 //! Implements the full set of AMQP scalar types ([`AMQPValue`], [`AMQPType`]),
 //! compound types ([`FieldTable`], [`FieldArray`]), and wire-format
 //! serialisation/deserialisation via the [`generation`] and [`parsing`] modules.
+//!
+//! Parsing accepts what RabbitMQ relays from other clients, such as short
+//! strings containing NUL and field tables with duplicate keys (the last value
+//! wins). Serialization refuses what cannot be sent: short strings over 255
+//! bytes or containing NUL, short-string field values, values too long for
+//! their length prefix, and field tables or arrays nested deeper than
+//! [`MAX_FIELD_NESTING`] levels, which parsing refuses too.
 
 mod types;
 mod value;

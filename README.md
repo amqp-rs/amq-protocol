@@ -30,11 +30,15 @@ subset of the functionality.
 
 ## Feature flags
 
-### Async runtime (pick exactly one)
+### Async runtime (pick at most one)
+
+The main `amq-protocol` crate does not enable a runtime by default. Select one
+when using async TCP connections. The standalone `amq-protocol-tcp` crate
+defaults to `tokio`.
 
 | Flag | Notes |
 |------|-------|
-| `tokio` *(default)* | Requires a running Tokio runtime |
+| `tokio` | Requires a running Tokio runtime |
 | `smol` | Uses the smol executor |
 | `async-global-executor` | Uses async-global-executor |
 
@@ -45,6 +49,10 @@ subset of the functionality.
 | `rustls` *(default)* | TLS via rustls |
 | `native-tls` | TLS via the platform's native library |
 | `openssl` | TLS via OpenSSL |
+| `vendored-openssl` | `openssl`, with OpenSSL built from source |
+
+Without a TLS backend, connecting to an `amqps://` URI fails before a socket
+is opened. A backend that another crate enables on `tcp-stream` counts too.
 
 ### Rustls certificate store (when `rustls` is active)
 
@@ -68,3 +76,29 @@ subset of the functionality.
 | `codegen` | Force protocol code regeneration at build time |
 | `verbose-errors` | More detailed AMQP parser error messages |
 | `hickory-dns` | Hickory DNS resolver (avoids spurious network hangs) |
+
+## Codec and URI behaviour
+
+Field tables and arrays are limited to 64 levels of nesting when parsing,
+serializing, converting from JSON or deserializing with serde, to keep
+untrusted data from exhausting the call stack. Formats with their own recursion
+limit may stop earlier: serde_json, for instance, counts two levels per nested
+field table or array. Field table keys may use RabbitMQ's application-defined
+names. RabbitMQ relays field values from other clients unchecked, so parsing
+tolerates short strings containing NUL bytes and field tables with duplicate
+keys, keeping the last value; serialization rejects short strings containing
+NUL. In the same way, `parse_frame` hands frames breaking the channel rules to
+the caller, which can then report the violation, while `gen_frame` refuses to
+write them.
+
+`AMQPUri` implements the RabbitMQ URI spec with one leniency: an unescaped `/`
+in the virtual host is kept, so `amqp://host/a/b` connects to the `a/b` virtual
+host. The virtual host is read verbatim (`..` stays `..`), explicit empty
+credentials stay empty, and an authority with credentials or a port but no
+host, such as `amqp://user@` or `amqp://:10000`, gets the default host. IPv6
+literal hosts are supported. It refuses URIs it could not use: those without
+`://` after the scheme, or with a fragment, a virtual host over 255 bytes or
+containing NUL, a host containing NUL, a host or port followed by an unescaped
+backslash, or NUL in the credentials under SASL PLAIN, the default mechanism,
+which separates its fields with NUL. A zero `connection_timeout` means no
+timeout.

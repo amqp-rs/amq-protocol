@@ -18,8 +18,11 @@ cargo clippy --all-features -- -W clippy::all
 cargo fmt --all -- --check
 cargo fmt --all
 
-# Force-regenerate protocol.rs from the AMQP spec
+# Force-regenerate protocol.rs in Cargo's OUT_DIR from the AMQP spec
 cargo build -p amq-protocol --features codegen
+
+# Refresh the checked-in fallback after template or spec changes
+./regen-code.sh
 ```
 
 Minimum supported Rust version: **1.89.0** (edition 2024).
@@ -48,19 +51,39 @@ Protocol code is generated at build time from the embedded RabbitMQ spec:
 4. **Build script:** `protocol/build.rs` writes the result to `OUT_DIR/protocol.rs`
 5. **Fallback:** `protocol/src/generated.rs` is a pre-generated copy checked into the repo; it is used when the `codegen` feature is disabled
 
-To update the generated code after changing the template or spec, run `cargo build -p amq-protocol --features codegen` and commit `protocol/src/generated.rs`.
+To update the checked-in fallback after changing the template or spec, run
+`./regen-code.sh` and commit `protocol/src/generated.rs`. The `codegen` feature
+regenerates Cargo's build output but does not refresh that fallback. The lint
+workflow fails when the checked-in fallback differs from what `./regen-code.sh`
+produces, and builds with the `codegen` feature and a custom codegen location.
 
 ## Feature Flags
 
 `amq-protocol` and `amq-protocol-tcp` expose feature flags that select async runtime, TLS backend, and crypto provider:
 
-- **Async runtime** (mutually exclusive): `tokio` (default), `smol`, `async-global-executor`
-- **TLS backend** (mutually exclusive): `rustls` (default), `native-tls`, `openssl`
+- **Async runtime** (mutually exclusive): `tokio`, `smol`, `async-global-executor`. The main crate enables none by default; the standalone `tcp` crate defaults to `tokio`.
+- **TLS backend** (mutually exclusive): `rustls` (default), `native-tls`, `openssl` (`vendored-openssl` builds OpenSSL from source and enables `openssl`)
 - **rustls crypto provider** (at least one required): `rustls--aws_lc_rs` (default), `rustls--ring`
 - **TLS cert store** (for rustls): `rustls-platform-verifier` (default, enabled transitively by `rustls`), `rustls-native-certs`, `rustls-webpki-roots-certs`
 - **DNS:** `hickory-dns`
 - **Parser errors:** `verbose-errors`
 - **Codegen:** `codegen` / `codegen-internal`
+
+`amqps://` requires a TLS backend; without one, connection methods return an
+error before opening a socket. They check tcp-stream's `HAS_TLS` (blocking) and
+`HAS_ASYNC_TLS` (async), which also count backends other crates enable on it.
+Field table and array parsing, serialization, JSON conversion and serde
+deserialization reject nesting beyond 64 levels.
+RabbitMQ permits application-defined field table keys beyond the AMQP
+field-name grammar, so serialization must preserve any key a short string can
+carry (at most 255 bytes, without NUL). Parsing must accept what RabbitMQ
+relays unvalidated from other clients (NUL bytes in short strings, duplicate
+table keys with the last value winning, unused property bits); serialization
+rejects short strings containing NUL. Likewise, frame parsing returns frames
+that break the channel rules so that the caller can answer with
+`connection.close`, while frame serialization rejects them. The generated
+method structs derive `Default`; spec defaults are deferred to the next
+breaking release.
 
 When adding dependencies to `amq-protocol-tcp`, verify they work across all supported runtimes and TLS combinations.
 
@@ -68,5 +91,7 @@ When adding dependencies to `amq-protocol-tcp`, verify they work across all supp
 
 - **Parsing** uses `nom` combinators; parsers live in `types/src/parsing.rs` and `protocol/src/frame/parsing.rs`.
 - **Serialization** uses `cookie-factory`; generators live in `types/src/generation.rs` and `protocol/src/frame/generation.rs`.
+- **URI parsing** (`uri/src/lib.rs`) follows the RabbitMQ URI spec, except that it accepts a virtual host holding an unescaped `/` as written. It reads the virtual host and whether credentials are present from the raw input, next to `url::Url`, which normalizes dot segments and refuses an empty host; it refuses URIs without `://` after the scheme, fragments, hosts containing NUL, an unescaped backslash after the host (where `url::Url` ends the port), and what `connection.open` or SASL PLAIN could not send.
+- **Credentials in `Debug` output** are replaced by `amq_protocol_types::Redacted`, which prints as `"[REDACTED]"`: in `AMQPUserInfo`, `Credentials` and the generated methods listed in codegen's `REDACTED_ARGUMENTS`.
 - **Authentication** (`protocol/src/auth.rs`) implements SASL mechanisms: `AMQPlain`, `Plain`, `External`, `Anonymous`, `RabbitCrDemo`.
 - AMQP type aliases (`ChannelId`, `DeliveryTag`, etc.) are defined in `types/src/types.rs` and re-exported through `amq-protocol`.

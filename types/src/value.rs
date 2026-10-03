@@ -28,7 +28,9 @@ pub enum AMQPValue {
     Double(Double),
     /// A decimal value
     DecimalValue(DecimalValue),
-    /// A String (deprecated)
+    /// A short string. Field values have no short string type tag, so
+    /// [gen_value](crate::generation::gen_value) refuses it: it only fits
+    /// method arguments.
     ShortString(ShortString),
     /// A String
     LongString(LongString),
@@ -335,6 +337,7 @@ impl From<DecimalValue> for AMQPValue {
     }
 }
 
+/// Gives an [AMQPValue::ShortString], which only fits method arguments
 impl From<ShortString> for AMQPValue {
     fn from(v: ShortString) -> Self {
         AMQPValue::ShortString(v)
