@@ -1,6 +1,10 @@
-use amq_protocol_types::{generation::gen_value, parsing::parse_value, *};
+use amq_protocol_types::{
+    generation::{gen_short_string, gen_value},
+    parsing::parse_value,
+    *,
+};
 
-use cookie_factory::r#gen as cf_gen;
+use cookie_factory::{GenError, r#gen as cf_gen, gen_simple};
 
 #[test]
 fn test_full_integration() {
@@ -46,4 +50,12 @@ fn test_full_integration() {
     cf_gen(gen_value(&value), &mut buf[..]).unwrap();
 
     assert_eq!(parse_value(&buf[..]), Ok((&[][..], value)));
+}
+
+#[test]
+fn invalid_short_strings_are_rejected() {
+    assert!(matches!(
+        gen_simple(gen_short_string(&"a".repeat(256)), Vec::new()),
+        Err(GenError::CustomError(generation::INVALID_LENGTH))
+    ));
 }

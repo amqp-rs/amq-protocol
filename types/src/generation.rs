@@ -10,6 +10,9 @@ use cookie_factory::{
 };
 use std::io::Write;
 
+/// [GenError::CustomError] code for a value too long for its length prefix
+pub const INVALID_LENGTH: u32 = 1;
+
 /// Apply a generator and serialize its length at the beginning of buffer
 #[must_use]
 pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl SerializeFn<W> {
@@ -21,7 +24,7 @@ pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl
             let len = x.position - start;
             Ok((x, len))
         },
-        move |x, len| gen_long_uint(len as LongUInt)(x),
+        move |x, len| gen_long_uint(long_uint_len(len)?)(x),
     )
 }
 
@@ -147,24 +150,23 @@ pub fn gen_decimal_value<W: Write>(d: DecimalValue) -> impl SerializeFn<W> {
 /// Generate the [ShortString](../type.ShortString.html) in the given buffer (x)
 #[must_use]
 pub fn gen_short_string<'a, W: Write + 'a>(s: &'a str) -> impl SerializeFn<W> + 'a {
-    debug_assert!(
-        s.len() <= ShortShortUInt::MAX as usize,
-        "short string exceeds 255 bytes"
-    );
-    pair(
-        gen_short_short_uint(s.len() as ShortShortUInt),
-        slice(s.as_bytes()),
-    )
+    move |x| {
+        let len =
+            ShortShortUInt::try_from(s.len()).map_err(|_| GenError::CustomError(INVALID_LENGTH))?;
+        pair(gen_short_short_uint(len), slice(s.as_bytes()))(x)
+    }
 }
 
 /// Generate the [LongString](../type.LongString.html) in the given buffer (x)
 #[must_use]
 pub fn gen_long_string<'a, W: Write + 'a>(s: &'a [u8]) -> impl SerializeFn<W> + 'a {
-    debug_assert!(
-        s.len() <= LongUInt::MAX as usize,
-        "long string exceeds 4 GiB"
-    );
-    pair(gen_long_uint(s.len() as LongUInt), slice(s))
+    move |x| pair(gen_long_uint(long_uint_len(s.len())?), slice(s))(x)
+}
+
+/// The length prefix of a long string, field array or field table
+fn long_uint_len<L: TryInto<LongUInt>>(len: L) -> Result<LongUInt, GenError> {
+    len.try_into()
+        .map_err(|_| GenError::CustomError(INVALID_LENGTH))
 }
 
 /// Generate the [FieldArray](../type.FieldArray.html) in the given buffer (x)
@@ -198,11 +200,7 @@ fn gen_field_entry<'a, W: Write + BackToTheBuffer + 'a>(
 /// Generate the [ByteArray](../type.ByteArray.html) in the given buffer (x)
 #[must_use]
 pub fn gen_byte_array<'a, W: Write + 'a>(a: &'a ByteArray) -> impl SerializeFn<W> + 'a {
-    debug_assert!(
-        a.len() <= LongUInt::MAX as usize,
-        "byte array exceeds 4 GiB"
-    );
-    pair(gen_long_uint(a.len() as LongUInt), slice(a.as_slice()))
+    gen_long_string(a.as_slice())
 }
 
 /// Generate the [AMQPFlags](../type.AMQPFlags.html) in the given buffer (x)
@@ -220,6 +218,16 @@ mod test {
     use super::*;
 
     use cookie_factory::r#gen as cf_gen;
+
+    #[test]
+    fn long_uint_len_refuses_lengths_over_u32() {
+        let max = u64::from(LongUInt::MAX);
+        assert_eq!(long_uint_len(max).ok(), Some(LongUInt::MAX));
+        assert!(matches!(
+            long_uint_len(max + 1),
+            Err(GenError::CustomError(INVALID_LENGTH))
+        ));
+    }
 
     macro_rules! test_gen (
         ($buf: expr, $gen: ident, $val: expr) => ({
