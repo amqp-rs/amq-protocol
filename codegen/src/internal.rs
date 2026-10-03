@@ -462,6 +462,23 @@ impl _AMQPArgument {
     }
 
     fn default_value(&self, amqp_type: AMQPType) -> Option<AMQPValue> {
+        // Templates only get scalar defaults: the spec's compound defaults
+        // are all empty
+        if matches!(
+            amqp_type,
+            AMQPType::FieldArray | AMQPType::FieldTable | AMQPType::ByteArray
+        ) {
+            let empty = self.default_value.as_ref().is_none_or(|v| {
+                v.as_object().is_some_and(|o| o.is_empty())
+                    || v.as_array().is_some_and(|a| a.is_empty())
+            });
+            assert!(
+                empty,
+                "non-empty compound default for {}: {:?}",
+                self.name, self.default_value
+            );
+            return None;
+        }
         self.default_value
             .as_ref()
             .and_then(|v| AMQPValue::try_from(v, amqp_type))
@@ -502,6 +519,39 @@ impl _AMQPProperty {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn compound_defaults_stay_out_of_the_spec_data() {
+        let specs = AMQProtocolDefinition::load(None);
+        let declare = specs
+            .classes
+            .iter()
+            .find(|class| class.name == "exchange")
+            .and_then(|class| class.methods.iter().find(|method| method.name == "declare"))
+            .unwrap();
+        let arguments = declare
+            .arguments
+            .iter()
+            .find_map(|argument| match argument {
+                AMQPArgument::Value(value) if value.name == "arguments" => Some(value),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(arguments.amqp_type, AMQPType::FieldTable);
+        assert_eq!(arguments.default_value, None);
+    }
+
+    #[test]
+    #[should_panic(expected = "non-empty compound default for arguments")]
+    fn non_empty_compound_defaults_fail_the_build() {
+        let argument = _AMQPArgument {
+            amqp_type: None,
+            name: "arguments".to_string(),
+            default_value: Some(serde_json::json!({"x": 1})),
+            domain: None,
+        };
+        let _ = argument.default_value(AMQPType::FieldTable);
+    }
 
     #[test]
     fn test_convert_to_specs() {

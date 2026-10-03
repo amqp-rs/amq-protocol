@@ -70,9 +70,20 @@ impl AMQPValue {
         }
     }
 
-    /// Convert a serde_json::Value into an AMQPValue
+    /// Convert a serde_json::Value into an AMQPValue of the given type
+    ///
+    /// The values nested in field arrays and tables get an inferred type:
+    /// strings become long strings, integers that fit an `i64` long long ints
+    /// and other numbers, larger integers included, doubles. Values that could
+    /// not be sent give `None`: short strings over [MAX_SHORT_STRING_LENGTH]
+    /// bytes or containing NUL, and arrays or tables nested deeper than
+    /// [MAX_FIELD_NESTING] levels.
     #[must_use]
     pub fn try_from(value: &Value, amqp_type: AMQPType) -> Option<AMQPValue> {
+        Self::try_from_with_depth(value, amqp_type, 0)
+    }
+
+    fn try_from_with_depth(value: &Value, amqp_type: AMQPType, depth: usize) -> Option<AMQPValue> {
         match amqp_type {
             AMQPType::Boolean => value.as_bool().map(AMQPValue::Boolean),
             AMQPType::ShortShortInt => value
@@ -116,12 +127,41 @@ impl AMQPValue {
                 .as_str()
                 .map(LongString::from)
                 .map(AMQPValue::LongString),
-            AMQPType::FieldArray => None,
+            AMQPType::FieldArray | AMQPType::FieldTable if depth >= MAX_FIELD_NESTING => None,
+            AMQPType::FieldArray => value.as_array().and_then(|values| {
+                values
+                    .iter()
+                    .map(|value| Self::infer_json_value(value, depth + 1))
+                    .collect::<Option<Vec<_>>>()
+                    .map(|values| AMQPValue::FieldArray(values.into()))
+            }),
             AMQPType::Timestamp => value.as_u64().map(|t| AMQPValue::Timestamp(t as Timestamp)),
-            AMQPType::FieldTable => None,
-            AMQPType::ByteArray => None,
+            AMQPType::FieldTable => value.as_object().and_then(|entries| {
+                let mut table = FieldTable::default();
+                for (name, value) in entries {
+                    let name = sendable_short_string(name)?;
+                    table.insert(name, Self::infer_json_value(value, depth + 1)?);
+                }
+                Some(AMQPValue::FieldTable(table))
+            }),
+            AMQPType::ByteArray => Vec::<u8>::deserialize(value)
+                .ok()
+                .map(|bytes| AMQPValue::ByteArray(bytes.into())),
             AMQPType::Void => value.as_null().map(|_| AMQPValue::Void),
         }
+    }
+
+    fn infer_json_value(value: &Value, depth: usize) -> Option<AMQPValue> {
+        let amqp_type = match value {
+            Value::Null => AMQPType::Void,
+            Value::Bool(_) => AMQPType::Boolean,
+            Value::Number(n) if n.is_i64() => AMQPType::LongLongInt,
+            Value::Number(_) => AMQPType::Double,
+            Value::String(_) => AMQPType::LongString,
+            Value::Array(_) => AMQPType::FieldArray,
+            Value::Object(_) => AMQPType::FieldTable,
+        };
+        Self::try_from_with_depth(value, amqp_type, depth)
     }
 
     /// Returns `Some(())` if this is the `Void` variant, `None` otherwise.

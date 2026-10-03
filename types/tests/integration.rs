@@ -172,6 +172,72 @@ fn deep_field_arrays_are_rejected() {
 }
 
 #[test]
+fn compound_json_values_convert() {
+    let json = serde_json::json!({"nested": [true, 12, "text"]});
+    let value = AMQPValue::try_from(&json, AMQPType::FieldTable).unwrap();
+    let bytes = gen_simple(gen_value(&value), Vec::new()).unwrap();
+    assert_eq!(parse_value(bytes.as_slice()), Ok((&[][..], value)));
+    assert_eq!(
+        AMQPValue::try_from(&serde_json::json!([0, 255]), AMQPType::ByteArray),
+        Some(AMQPValue::ByteArray(vec![0, 255].into()))
+    );
+    assert_eq!(
+        AMQPValue::try_from(&serde_json::json!([0, 256]), AMQPType::ByteArray),
+        None
+    );
+}
+
+#[test]
+fn json_conversion_obeys_field_nesting_limit() {
+    let value = (0..MAX_FIELD_NESTING).fold(serde_json::Value::Null, |value, _| {
+        serde_json::Value::Array(vec![value])
+    });
+    let converted = AMQPValue::try_from(&value, AMQPType::FieldArray).unwrap();
+    assert!(gen_value(&converted)(Vec::new().into()).is_ok());
+
+    let mut table = serde_json::Map::new();
+    table.insert("nested".to_string(), value);
+    assert!(AMQPValue::try_from(&serde_json::Value::Object(table), AMQPType::FieldTable).is_none());
+
+    let tables = |levels| {
+        (0..levels).fold(
+            serde_json::Value::Null,
+            |value, _| serde_json::json!({ "": value }),
+        )
+    };
+    assert!(AMQPValue::try_from(&tables(MAX_FIELD_NESTING), AMQPType::FieldTable).is_some());
+    assert!(AMQPValue::try_from(&tables(MAX_FIELD_NESTING + 1), AMQPType::FieldTable).is_none());
+
+    assert_eq!(
+        AMQPValue::try_from(&serde_json::json!([-1, 2, 0.5]), AMQPType::FieldArray),
+        Some(AMQPValue::FieldArray(
+            vec![
+                AMQPValue::LongLongInt(-1),
+                AMQPValue::LongLongInt(2),
+                AMQPValue::Double(0.5),
+            ]
+            .into()
+        ))
+    );
+    // Larger integers become doubles, as serde_json makes those beyond u64::MAX
+    let large: serde_json::Value =
+        serde_json::from_str("[18446744073709551615, 18446744073709551616]").unwrap();
+    assert_eq!(
+        AMQPValue::try_from(&large, AMQPType::FieldArray),
+        Some(AMQPValue::FieldArray(
+            vec![
+                AMQPValue::Double(u64::MAX as f64),
+                AMQPValue::Double(18446744073709551616.0),
+            ]
+            .into()
+        ))
+    );
+
+    // Table keys are short strings, so they must be sendable too
+    assert!(AMQPValue::try_from(&serde_json::json!({"a\0b": 1}), AMQPType::FieldTable).is_none());
+}
+
+#[test]
 fn short_strings_deserialize_from_strings_and_sequences() {
     use serde::{
         Deserialize,
