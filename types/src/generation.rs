@@ -15,6 +15,9 @@ pub const INVALID_LENGTH: u32 = 1;
 /// [GenError::CustomError] code for a value that cannot be serialized, such as a short
 /// string containing a NUL byte
 pub const INVALID_VALUE: u32 = 2;
+/// [GenError::CustomError] code for field tables and arrays nested deeper than
+/// [MAX_FIELD_NESTING]
+pub const NESTING_TOO_DEEP: u32 = 3;
 
 /// Apply a generator and serialize its length at the beginning of buffer
 #[must_use]
@@ -36,6 +39,13 @@ pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl
 pub fn gen_raw_value<'a, W: Write + BackToTheBuffer + 'a>(
     v: &'a AMQPValue,
 ) -> impl SerializeFn<W> + 'a {
+    gen_raw_value_with_depth(v, 0)
+}
+
+fn gen_raw_value_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
+    v: &'a AMQPValue,
+    depth: usize,
+) -> impl SerializeFn<W> + 'a {
     move |x| match *v {
         AMQPValue::Boolean(b) => gen_boolean(b)(x),
         AMQPValue::ShortShortInt(i) => gen_short_short_int(i)(x),
@@ -50,9 +60,12 @@ pub fn gen_raw_value<'a, W: Write + BackToTheBuffer + 'a>(
         AMQPValue::DecimalValue(d) => gen_decimal_value(d)(x),
         AMQPValue::ShortString(ref s) => gen_short_string(s.as_str())(x),
         AMQPValue::LongString(ref s) => gen_long_string(s.as_bytes())(x),
-        AMQPValue::FieldArray(ref a) => gen_field_array(a)(x),
+        AMQPValue::FieldArray(_) | AMQPValue::FieldTable(_) if depth >= MAX_FIELD_NESTING => {
+            Err(GenError::CustomError(NESTING_TOO_DEEP))
+        }
+        AMQPValue::FieldArray(ref a) => gen_field_array_with_depth(a, depth)(x),
         AMQPValue::Timestamp(t) => gen_timestamp(t)(x),
-        AMQPValue::FieldTable(ref t) => gen_field_table(t)(x),
+        AMQPValue::FieldTable(ref t) => gen_field_table_with_depth(t, depth)(x),
         AMQPValue::ByteArray(ref a) => gen_byte_array(a)(x),
         AMQPValue::Void => Ok(x),
     }
@@ -63,7 +76,14 @@ pub fn gen_raw_value<'a, W: Write + BackToTheBuffer + 'a>(
 pub fn gen_value<'a, W: Write + BackToTheBuffer + 'a>(
     v: &'a AMQPValue,
 ) -> impl SerializeFn<W> + 'a {
-    pair(gen_type(v.get_type()), gen_raw_value(v))
+    gen_value_with_depth(v, 0)
+}
+
+fn gen_value_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
+    v: &'a AMQPValue,
+    depth: usize,
+) -> impl SerializeFn<W> + 'a {
+    pair(gen_type(v.get_type()), gen_raw_value_with_depth(v, depth))
 }
 
 /// Generate the [AMQPType](../type.AMQPType.html) in the given buffer (x)
@@ -196,7 +216,16 @@ fn long_uint_len<L: TryInto<LongUInt>>(len: L) -> Result<LongUInt, GenError> {
 pub fn gen_field_array<'a, W: Write + BackToTheBuffer + 'a>(
     a: &'a FieldArray,
 ) -> impl SerializeFn<W> + 'a {
-    gen_with_len(many_ref(a.as_slice(), move |field| gen_value(field)))
+    gen_field_array_with_depth(a, 0)
+}
+
+fn gen_field_array_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
+    a: &'a FieldArray,
+    depth: usize,
+) -> impl SerializeFn<W> + 'a {
+    gen_with_len(many_ref(a.as_slice(), move |field| {
+        gen_value_with_depth(field, depth + 1)
+    }))
 }
 
 /// Generate the [Timestamp](../type.Timestamp.html) in the given buffer (x)
@@ -210,13 +239,24 @@ pub fn gen_timestamp<W: Write>(t: Timestamp) -> impl SerializeFn<W> {
 pub fn gen_field_table<'a, W: Write + BackToTheBuffer + 'a>(
     t: &'a FieldTable,
 ) -> impl SerializeFn<W> + 'a {
-    gen_with_len(many_ref(t, gen_field_entry))
+    gen_field_table_with_depth(t, 0)
+}
+
+fn gen_field_table_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
+    t: &'a FieldTable,
+    depth: usize,
+) -> impl SerializeFn<W> + 'a {
+    gen_with_len(many_ref(t, move |entry| gen_field_entry(entry, depth + 1)))
 }
 
 fn gen_field_entry<'a, W: Write + BackToTheBuffer + 'a>(
     e: (&'a ShortString, &'a AMQPValue),
+    depth: usize,
 ) -> impl SerializeFn<W> + 'a {
-    pair(gen_short_string(e.0.as_str()), gen_value(e.1))
+    pair(
+        gen_short_string(e.0.as_str()),
+        gen_value_with_depth(e.1, depth),
+    )
 }
 
 /// Generate the [ByteArray](../type.ByteArray.html) in the given buffer (x)

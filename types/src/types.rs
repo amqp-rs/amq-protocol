@@ -2,6 +2,7 @@ use crate::value::AMQPValue;
 
 use std::{
     borrow,
+    cell::Cell,
     collections::{BTreeMap, btree_map},
     fmt, str,
 };
@@ -160,6 +161,9 @@ pub fn is_sendable_short_string(s: &str) -> bool {
     crate::generation::short_string_len(s).is_ok()
 }
 
+/// Maximum number of nested field tables and arrays accepted by the codec.
+pub const MAX_FIELD_NESTING: usize = 64;
+
 /// Error returned when constructing a [ShortString] from a string that exceeds [MAX_SHORT_STRING_LENGTH]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShortStringError(usize);
@@ -184,10 +188,10 @@ pub struct ShortString(#[serde(deserialize_with = "short_string_value")] String)
 pub struct LongString(Vec<u8>);
 /// An array of AMQPValue
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-pub struct FieldArray(Vec<AMQPValue>);
+pub struct FieldArray(#[serde(deserialize_with = "nested")] Vec<AMQPValue>);
 /// A Map<String, AMQPValue>
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-pub struct FieldTable(BTreeMap<ShortString, AMQPValue>);
+pub struct FieldTable(#[serde(deserialize_with = "nested")] BTreeMap<ShortString, AMQPValue>);
 /// An array of bytes (RabbitMQ specific)
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct ByteArray(Vec<u8>);
@@ -289,6 +293,42 @@ impl fmt::Display for LongString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         String::from_utf8_lossy(&self.0).fmt(f)
     }
+}
+
+thread_local! {
+    /// Field tables and arrays being deserialized on this thread, each nested
+    /// in the previous one
+    static DESERIALIZE_DEPTH: Cell<usize> = const { Cell::new(0) };
+}
+
+/// One level of field table or array nesting while deserializing, which serde
+/// does not bound
+struct NestingGuard;
+
+impl NestingGuard {
+    fn enter<E: serde::de::Error>() -> Result<Self, E> {
+        DESERIALIZE_DEPTH.with(|depth| {
+            if depth.get() >= MAX_FIELD_NESTING {
+                return Err(E::custom(format_args!(
+                    "field tables and arrays nest deeper than {MAX_FIELD_NESTING} levels"
+                )));
+            }
+            depth.set(depth.get() + 1);
+            Ok(Self)
+        })
+    }
+}
+
+impl Drop for NestingGuard {
+    fn drop(&mut self) {
+        DESERIALIZE_DEPTH.with(|depth| depth.set(depth.get() - 1));
+    }
+}
+
+/// Deserialize the contents of a field table or array, one nesting level deeper
+fn nested<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<T, D::Error> {
+    let _nesting = NestingGuard::enter()?;
+    T::deserialize(deserializer)
 }
 
 impl FieldArray {

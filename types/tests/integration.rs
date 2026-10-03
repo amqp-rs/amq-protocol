@@ -95,6 +95,79 @@ fn rabbitmq_field_names_round_trip() {
 }
 
 #[test]
+fn duplicate_keys_keep_the_last_value() {
+    let duplicate_table = [0, 0, 0, 8, 1, b'a', b't', 1, 1, b'a', b't', 0];
+    let mut expected = FieldTable::default();
+    expected.insert("a".into(), AMQPValue::Boolean(false));
+    assert_eq!(
+        parse_field_table(&duplicate_table[..]),
+        Ok((&[][..], expected))
+    );
+}
+
+/// Both serialization and parsing accept `MAX_FIELD_NESTING` levels of
+/// `nested` values, encoded as `encoded`, and refuse one more
+fn check_nesting_limit(nested: impl Fn(usize) -> AMQPValue, encoded: impl Fn(usize) -> Vec<u8>) {
+    let deepest = nested(MAX_FIELD_NESTING);
+    let bytes = gen_simple(gen_value(&deepest), Vec::new()).unwrap();
+    assert_eq!(parse_value(bytes.as_slice()), Ok((&[][..], deepest)));
+    assert!(matches!(
+        gen_simple(gen_value(&nested(MAX_FIELD_NESTING + 1)), Vec::new()),
+        Err(GenError::CustomError(generation::NESTING_TOO_DEEP))
+    ));
+
+    assert_eq!(
+        parse_value(encoded(MAX_FIELD_NESTING).as_slice()),
+        Ok((&[][..], nested(MAX_FIELD_NESTING)))
+    );
+    assert!(matches!(
+        parse_value(encoded(MAX_FIELD_NESTING + 1).as_slice()),
+        Err(nom::Err::Failure(_))
+    ));
+}
+
+#[test]
+fn deep_field_tables_are_rejected() {
+    check_nesting_limit(
+        |levels| {
+            (0..levels).fold(AMQPValue::Void, |value, _| {
+                let mut table = FieldTable::default();
+                table.insert("".into(), value);
+                AMQPValue::FieldTable(table)
+            })
+        },
+        // Each level is a table holding one entry with an empty key
+        |levels| {
+            (0..levels).fold(vec![b'V'], |inner, _| {
+                [
+                    &b"F"[..],
+                    &(inner.len() as u32 + 1).to_be_bytes(),
+                    &[0u8],
+                    &inner,
+                ]
+                .concat()
+            })
+        },
+    );
+}
+
+#[test]
+fn deep_field_arrays_are_rejected() {
+    check_nesting_limit(
+        |levels| {
+            (0..levels).fold(AMQPValue::Void, |value, _| {
+                AMQPValue::FieldArray(vec![value].into())
+            })
+        },
+        |levels| {
+            (0..levels).fold(vec![b'V'], |inner, _| {
+                [&b"A"[..], &(inner.len() as u32).to_be_bytes(), &inner].concat()
+            })
+        },
+    );
+}
+
+#[test]
 fn short_strings_deserialize_from_strings_and_sequences() {
     use serde::{
         Deserialize,
@@ -111,4 +184,26 @@ fn short_strings_deserialize_from_strings_and_sequences() {
     assert_eq!(short.as_str(), "abc");
     let too_long = SeqDeserializer::<_, Error>::new(["a".repeat(256)].into_iter());
     assert!(ShortString::deserialize(too_long).is_err());
+}
+
+#[test]
+fn serde_deserialization_obeys_field_nesting_limit() {
+    let nested = |levels| {
+        (0..levels).fold(
+            serde_json::json!("Void"),
+            |value, _| serde_json::json!({ "FieldArray": [value] }),
+        )
+    };
+    assert!(serde_json::from_value::<AMQPValue>(nested(MAX_FIELD_NESTING)).is_ok());
+    assert!(serde_json::from_value::<AMQPValue>(nested(MAX_FIELD_NESTING + 1)).is_err());
+    // An error leaves the nesting count balanced for later calls
+    assert!(serde_json::from_value::<AMQPValue>(nested(MAX_FIELD_NESTING)).is_ok());
+    let nested_tables = |levels| {
+        (0..levels).fold(
+            serde_json::json!("Void"),
+            |value, _| serde_json::json!({ "FieldTable": { "": value } }),
+        )
+    };
+    assert!(serde_json::from_value::<AMQPValue>(nested_tables(MAX_FIELD_NESTING)).is_ok());
+    assert!(serde_json::from_value::<AMQPValue>(nested_tables(MAX_FIELD_NESTING + 1)).is_err());
 }
