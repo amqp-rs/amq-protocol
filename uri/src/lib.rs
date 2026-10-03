@@ -11,7 +11,7 @@
 //! Parses `amqp://` and `amqps://` URIs into an [`AMQPUri`] struct and
 //! provides `Display` / `FromStr` implementations for round-tripping.
 
-use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, is_sendable_short_string};
+use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, Redacted, is_sendable_short_string};
 use url::{Host, Url};
 
 use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr};
@@ -72,12 +72,21 @@ pub struct AMQPAuthority {
 }
 
 /// The credentials used to connect to the server
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct AMQPUserInfo {
     /// The username
     pub username: String,
     /// The password
     pub password: String,
+}
+
+impl fmt::Debug for AMQPUserInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AMQPUserInfo")
+            .field("username", &self.username)
+            .field("password", &Redacted)
+            .finish()
+    }
 }
 
 /// The optional query string to pass parameters to the server
@@ -410,6 +419,12 @@ mod test {
         assert_eq!(uri.vhost, "/");
         let uri: AMQPUri = "amqp://localhost/a/b".parse().unwrap();
         assert_eq!(uri.vhost, "a/b");
+    }
+
+    #[test]
+    fn debug_hides_password() {
+        let uri: AMQPUri = "amqp://user:top-secret@localhost/".parse().unwrap();
+        assert!(!format!("{uri:?}").contains("top-secret"));
     }
 
     #[test]
