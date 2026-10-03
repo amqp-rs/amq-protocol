@@ -1,14 +1,23 @@
 pub use crate::uri::SASLMechanism;
 use crate::{
-    types::{AMQPValue, FieldTable, LongString, generation::gen_field_table},
+    types::{AMQPValue, FieldTable, LongString, Redacted, generation::gen_field_table},
     uri::AMQPUserInfo,
 };
 
 /// Structure holding the username and password for authentication
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Credentials {
     username: LongString,
     password: LongString,
+}
+
+impl std::fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Credentials")
+            .field("username", &self.username)
+            .field("password", &Redacted)
+            .finish()
+    }
 }
 
 impl Credentials {
@@ -117,5 +126,15 @@ mod test {
             credentials.rabbit_cr_demo_answer().as_bytes(),
             b"My password is p\xfe"
         );
+    }
+
+    #[test]
+    fn debug_hides_the_password() {
+        let password = LongString::from("top-secret");
+        // How the password would print if it leaked
+        let leaked = format!("{password:?}");
+        let debug = format!("{:?}", Credentials::new("user".into(), password));
+        assert!(!debug.contains(&leaked));
+        assert!(debug.contains("password: \"[REDACTED]\""));
     }
 }
