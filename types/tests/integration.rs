@@ -1,6 +1,6 @@
 use amq_protocol_types::{
-    generation::{gen_short_string, gen_value},
-    parsing::parse_value,
+    generation::{gen_field_table, gen_short_string, gen_value},
+    parsing::{parse_field_table, parse_short_string, parse_value},
     *,
 };
 
@@ -58,4 +58,37 @@ fn invalid_short_strings_are_rejected() {
         gen_simple(gen_short_string(&"a".repeat(256)), Vec::new()),
         Err(GenError::CustomError(generation::INVALID_LENGTH))
     ));
+    assert!(matches!(
+        gen_simple(gen_short_string("a\0b"), Vec::new()),
+        Err(GenError::CustomError(generation::INVALID_VALUE))
+    ));
+    // Peers may relay short strings containing NUL; accept them when parsing
+    assert_eq!(
+        parse_short_string(&[3, b'a', 0, b'b'][..]),
+        Ok((&[][..], ShortString::from("a\0b")))
+    );
+    assert!(matches!(
+        gen_simple(gen_value(&AMQPValue::ShortString("ok".into())), Vec::new()),
+        Err(GenError::CustomError(generation::INVALID_VALUE))
+    ));
+    assert!(is_sendable_short_string(&"a".repeat(255)));
+    assert!(!is_sendable_short_string(&"a".repeat(256)));
+    assert!(!is_sendable_short_string("a\0b"));
+}
+
+#[test]
+fn rabbitmq_field_names_round_trip() {
+    let mut table = FieldTable::default();
+    for key in [
+        "trace.id",
+        "other:key",
+        "café",
+        "",
+        "x-dead-letter-exchange",
+    ] {
+        table.insert(key.into(), AMQPValue::Void);
+    }
+    table.insert("x".repeat(255).into(), AMQPValue::Void);
+    let bytes = gen_simple(gen_field_table(&table), Vec::new()).unwrap();
+    assert_eq!(parse_field_table(bytes.as_slice()), Ok((&[][..], table)));
 }

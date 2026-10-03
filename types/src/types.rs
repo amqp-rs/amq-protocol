@@ -151,6 +151,15 @@ pub type Void = ();
 /// Maximum byte length of a [ShortString]
 pub const MAX_SHORT_STRING_LENGTH: usize = ShortShortUInt::MAX as usize;
 
+/// Whether a short string can be sent: at most [MAX_SHORT_STRING_LENGTH]
+/// bytes, without NUL. Parsing accepts NUL, which RabbitMQ relays from other
+/// clients, but [gen_short_string](crate::generation::gen_short_string)
+/// refuses it.
+#[must_use]
+pub fn is_sendable_short_string(s: &str) -> bool {
+    crate::generation::short_string_len(s).is_ok()
+}
+
 /// Error returned when constructing a [ShortString] from a string that exceeds [MAX_SHORT_STRING_LENGTH]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShortStringError(usize);

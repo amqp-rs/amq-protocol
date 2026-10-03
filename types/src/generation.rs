@@ -12,6 +12,9 @@ use std::io::Write;
 
 /// [GenError::CustomError] code for a value too long for its length prefix
 pub const INVALID_LENGTH: u32 = 1;
+/// [GenError::CustomError] code for a value that cannot be serialized, such as a short
+/// string containing a NUL byte
+pub const INVALID_VALUE: u32 = 2;
 
 /// Apply a generator and serialize its length at the beginning of buffer
 #[must_use]
@@ -64,9 +67,17 @@ pub fn gen_value<'a, W: Write + BackToTheBuffer + 'a>(
 }
 
 /// Generate the [AMQPType](../type.AMQPType.html) in the given buffer (x)
+///
+/// [AMQPType::ShortString] has no field type tag, so it fails with
+/// [INVALID_VALUE].
 #[must_use]
 pub fn gen_type<W: Write>(t: AMQPType) -> impl SerializeFn<W> {
-    gen_short_short_uint(t.get_id() as ShortShortUInt)
+    move |x| {
+        if t == AMQPType::ShortString {
+            return Err(GenError::CustomError(INVALID_VALUE));
+        }
+        gen_short_short_uint(t.get_id() as ShortShortUInt)(x)
+    }
 }
 
 /// Generate the id ([ShortUInt](../type.ShortUInt.html)) in the given buffer (x)
@@ -151,10 +162,21 @@ pub fn gen_decimal_value<W: Write>(d: DecimalValue) -> impl SerializeFn<W> {
 #[must_use]
 pub fn gen_short_string<'a, W: Write + 'a>(s: &'a str) -> impl SerializeFn<W> + 'a {
     move |x| {
-        let len =
-            ShortShortUInt::try_from(s.len()).map_err(|_| GenError::CustomError(INVALID_LENGTH))?;
-        pair(gen_short_short_uint(len), slice(s.as_bytes()))(x)
+        pair(
+            gen_short_short_uint(short_string_len(s)?),
+            slice(s.as_bytes()),
+        )(x)
     }
+}
+
+/// The length prefix of a short string that can be sent
+pub(crate) fn short_string_len(s: &str) -> Result<ShortShortUInt, GenError> {
+    let len =
+        ShortShortUInt::try_from(s.len()).map_err(|_| GenError::CustomError(INVALID_LENGTH))?;
+    if s.contains('\0') {
+        return Err(GenError::CustomError(INVALID_VALUE));
+    }
+    Ok(len)
 }
 
 /// Generate the [LongString](../type.LongString.html) in the given buffer (x)
