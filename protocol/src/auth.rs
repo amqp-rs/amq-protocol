@@ -36,7 +36,14 @@ impl Credentials {
         match mechanism {
             SASLMechanism::AMQPlain => self.amqplain_auth_string(),
             SASLMechanism::Anonymous | SASLMechanism::External => LongString::default(),
-            SASLMechanism::Plain => format!("\0{}\0{}", self.username, self.password).into(),
+            SASLMechanism::Plain => [
+                &[0][..],
+                self.username.as_bytes(),
+                &[0],
+                self.password.as_bytes(),
+            ]
+            .concat()
+            .into(),
             SASLMechanism::RabbitCrDemo => self.username.clone(),
         }
     }
@@ -50,7 +57,9 @@ impl Credentials {
     /// Get the answer we need to give to the server for the RabbitCrDemo mechanism
     #[must_use]
     pub fn rabbit_cr_demo_answer(&self) -> LongString {
-        format!("My password is {}", self.password).into()
+        [&b"My password is "[..], self.password.as_bytes()]
+            .concat()
+            .into()
     }
 
     fn amqplain_auth_string(&self) -> LongString {
@@ -92,6 +101,21 @@ mod test {
         assert_eq!(
             Credentials::default().amqplain_auth_string(),
             "\u{5}LOGINS\u{0}\u{0}\u{0}\u{5}guest\u{8}PASSWORDS\u{0}\u{0}\u{0}\u{5}guest".into()
+        );
+    }
+
+    #[test]
+    fn binary_credentials_are_not_lossy() {
+        let credentials = Credentials::new(vec![b'u', 0xff].into(), vec![b'p', 0xfe].into());
+        assert_eq!(
+            credentials
+                .sasl_auth_string(SASLMechanism::Plain)
+                .as_bytes(),
+            &[0, b'u', 0xff, 0, b'p', 0xfe]
+        );
+        assert_eq!(
+            credentials.rabbit_cr_demo_answer().as_bytes(),
+            b"My password is p\xfe"
         );
     }
 }
