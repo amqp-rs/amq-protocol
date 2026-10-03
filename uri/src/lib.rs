@@ -189,6 +189,31 @@ impl FromStr for AMQPUri {
         if url.cannot_be_a_base() {
             return Err(format!("Invalid URL: '{s}'"));
         }
+        // Url normalizes dot segments, including percent-encoded ones. The AMQP
+        // virtual host is opaque, so read it from the input, after the same
+        // cleanup Url applies: surrounding C0 controls and spaces are trimmed,
+        // tabs and newlines are dropped.
+        let input = s
+            .trim_matches(|c: char| c <= ' ')
+            .replace(['\t', '\n', '\r'], "");
+        let (_, after_scheme) = input
+            .split_once("://")
+            .filter(|(raw_scheme, _)| raw_scheme.eq_ignore_ascii_case(url.scheme()))
+            .ok_or_else(|| "AMQP URI must include :// after its scheme".to_string())?;
+        let authority_end = after_scheme
+            .find(['/', '?', '#'])
+            .unwrap_or(after_scheme.len());
+        let (authority, rest) = after_scheme.split_at(authority_end);
+        // Url ends the port at a backslash, even for amqp, so the virtual
+        // host would not start where Url's path does
+        let host_port = authority
+            .rsplit_once('@')
+            .map_or(authority, |(_, host_port)| host_port);
+        if host_port.contains('\\') {
+            return Err("AMQP host and port must not contain a backslash".to_string());
+        }
+        let path = rest.split_once(['?', '#']).map_or(rest, |(path, _)| path);
+        let raw_vhost = path.strip_prefix('/');
         let default = AMQPUri::default();
         let scheme = url.scheme().parse::<AMQPScheme>()?;
         let username = match url.username() {
@@ -202,7 +227,7 @@ impl FromStr for AMQPUri {
             .domain()
             .map_or(Ok(default.authority.host), percent_decode)?;
         let port = url.port().unwrap_or_else(|| scheme.default_port());
-        let vhost = percent_decode(url.path().get(1..).unwrap_or("/"))?;
+        let vhost = raw_vhost.map_or(Ok(default.vhost), percent_decode)?;
         let frame_max = int_queryparam(&url, "frame_max")?;
         let channel_max = int_queryparam(&url, "channel_max")?;
         let heartbeat = int_queryparam(&url, "heartbeat")?;
@@ -300,6 +325,54 @@ impl Default for AMQPUserInfo {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn whitespace_and_extra_slashes_in_paths() {
+        let uri: AMQPUri = " amqp://localhost/v\th\n".parse().unwrap();
+        assert_eq!(uri.vhost, "vh");
+        let uri: AMQPUri = "amqp://localhost/%2f\n".parse().unwrap();
+        assert_eq!(uri.vhost, "/");
+        let uri: AMQPUri = "amqp://guest:guest@localhost:5672//".parse().unwrap();
+        assert_eq!(uri.vhost, "/");
+        let uri: AMQPUri = "amqp://localhost/a/b".parse().unwrap();
+        assert_eq!(uri.vhost, "a/b");
+    }
+
+    #[test]
+    fn backslashes_after_the_host_are_refused() {
+        // Url would end the port there and read the rest as the path
+        for uri in [
+            "amqp://host:5672\\vhost",
+            "amqp://host:5672\\x/prod",
+            "amqp://host:\\vhost",
+            "amqp://:5672\\vhost",
+        ] {
+            assert!(uri.parse::<AMQPUri>().is_err(), "{uri}");
+        }
+        // Credentials may hold one
+        let uri: AMQPUri = "amqp://us\\er@host/".parse().unwrap();
+        assert_eq!(uri.authority.userinfo.username, "us\\er");
+    }
+
+    #[test]
+    fn opaque_vhosts_round_trip() {
+        let uri: AMQPUri = "amqp://localhost/%2E%2E".parse().unwrap();
+        assert_eq!(uri.vhost, "..");
+        for vhost in [".", "..", "/"] {
+            let uri = AMQPUri {
+                vhost: vhost.to_string(),
+                ..AMQPUri::default()
+            };
+            assert_eq!(uri.to_string().parse::<AMQPUri>(), Ok(uri));
+        }
+    }
+
+    #[test]
+    fn invalid_paths() {
+        for uri in ["amqp:/orders", "amqp:/orders://elsewhere"] {
+            assert!(uri.parse::<AMQPUri>().is_err(), "{uri}");
+        }
+    }
 
     #[test]
     fn test_parse_amqp_no_path() {
