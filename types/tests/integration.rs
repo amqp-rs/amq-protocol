@@ -54,6 +54,7 @@ fn test_full_integration() {
 
 #[test]
 fn invalid_short_strings_are_rejected() {
+    assert!(serde_json::from_str::<ShortString>(&format!("\"{}\"", "a".repeat(256))).is_err());
     assert!(matches!(
         gen_simple(gen_short_string(&"a".repeat(256)), Vec::new()),
         Err(GenError::CustomError(generation::INVALID_LENGTH))
@@ -91,4 +92,23 @@ fn rabbitmq_field_names_round_trip() {
     table.insert("x".repeat(255).into(), AMQPValue::Void);
     let bytes = gen_simple(gen_field_table(&table), Vec::new()).unwrap();
     assert_eq!(parse_field_table(bytes.as_slice()), Ok((&[][..], table)));
+}
+
+#[test]
+fn short_strings_deserialize_from_strings_and_sequences() {
+    use serde::{
+        Deserialize,
+        de::value::{Error, SeqDeserializer},
+    };
+
+    let short: ShortString = serde_json::from_str("\"abc\"").unwrap();
+    assert_eq!(short.as_str(), "abc");
+    // Formats that serialize newtype structs as one-element sequences
+    let short = ShortString::deserialize(SeqDeserializer::<_, Error>::new(
+        ["abc".to_string()].into_iter(),
+    ))
+    .unwrap();
+    assert_eq!(short.as_str(), "abc");
+    let too_long = SeqDeserializer::<_, Error>::new(["a".repeat(256)].into_iter());
+    assert!(ShortString::deserialize(too_long).is_err());
 }

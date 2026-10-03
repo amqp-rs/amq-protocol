@@ -6,7 +6,7 @@ use std::{
     fmt, str,
 };
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Enumeration referencing all the available AMQP types
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -178,7 +178,7 @@ impl std::error::Error for ShortStringError {}
 
 /// A String (deprecated)
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-pub struct ShortString(String);
+pub struct ShortString(#[serde(deserialize_with = "short_string_value")] String);
 /// A String
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 pub struct LongString(Vec<u8>);
@@ -216,6 +216,14 @@ impl ShortString {
         }
         Ok(Self(s))
     }
+}
+
+/// Deserialize a [ShortString]'s inner string within [MAX_SHORT_STRING_LENGTH]
+fn short_string_value<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let s = String::deserialize(deserializer)?;
+    ShortString::try_new(s)
+        .map(String::from)
+        .map_err(serde::de::Error::custom)
 }
 
 impl From<String> for ShortString {
