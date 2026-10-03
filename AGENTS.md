@@ -22,7 +22,7 @@ cargo fmt --all
 cargo build -p amq-protocol --features codegen
 ```
 
-Minimum supported Rust version: **1.88.0** (edition 2024).
+Minimum supported Rust version: **1.89.0** (edition 2024).
 
 ## Workspace Structure
 

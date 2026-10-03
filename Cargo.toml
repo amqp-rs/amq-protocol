@@ -11,4 +11,4 @@ readme = "README.md"
 categories = ["asynchronous", "network-programming", "parser-implementations"]
 keywords = ["amqp", "rabbitmq", "protocol", "messaging", "codec"]
 edition = "2024"
-rust-version = "1.88.0"
+rust-version = "1.89.0"
