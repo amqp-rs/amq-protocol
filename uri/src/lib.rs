@@ -14,7 +14,7 @@
 use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, Redacted, is_sendable_short_string};
 use url::{Host, Url};
 
-use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr};
+use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr, time::Duration};
 
 /// An AMQP Uri
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,13 +98,26 @@ pub struct AMQPQueryString {
     pub channel_max: Option<ChannelId>,
     /// The maximum time between two heartbeats
     pub heartbeat: Option<Heartbeat>,
-    /// The maximum time to wait (in milliseconds) for the connection to succeed
+    /// The maximum time to wait (in milliseconds) for the connection to succeed;
+    /// zero means no timeout: parsing turns it into `None`, `Display` leaves it
+    /// out and [AMQPQueryString::connection_timeout] also applies it
     pub connection_timeout: Option<u64>,
     /// The SASL mechanism used for authentication
     pub auth_mechanism: Option<SASLMechanism>,
     // Fields available in Erlang implementation for SSL settings:
     // cacertfile, certfile, keyfile, verify, fail_if_no_peer_cert, password,
     // server_name_indication, depth
+}
+
+impl AMQPQueryString {
+    /// The connection timeout to apply, if any: a zero `connection_timeout`
+    /// means no timeout
+    #[must_use]
+    pub fn connection_timeout(&self) -> Option<Duration> {
+        self.connection_timeout
+            .filter(|&timeout| timeout != 0)
+            .map(Duration::from_millis)
+    }
 }
 
 /// The SASL mechanisms supported by RabbitMQ
@@ -256,7 +269,8 @@ impl FromStr for AMQPUri {
         let frame_max = int_queryparam(&url, "frame_max")?;
         let channel_max = int_queryparam(&url, "channel_max")?;
         let heartbeat = int_queryparam(&url, "heartbeat")?;
-        let connection_timeout = int_queryparam(&url, "connection_timeout")?;
+        let connection_timeout =
+            int_queryparam(&url, "connection_timeout")?.filter(|&timeout: &u64| timeout != 0);
         let auth_mechanism = url
             .query_pairs()
             .find(|(key, _)| key == "auth_mechanism")
@@ -317,8 +331,8 @@ impl fmt::Display for AMQPUri {
             write!(f, "{sep}heartbeat={v}")?;
             sep = '&';
         }
-        if let Some(v) = self.query.connection_timeout {
-            write!(f, "{sep}connection_timeout={v}")?;
+        if let Some(timeout) = self.query.connection_timeout() {
+            write!(f, "{sep}connection_timeout={}", timeout.as_millis())?;
             sep = '&';
         }
         if let Some(v) = self.query.auth_mechanism {
@@ -378,6 +392,27 @@ mod test {
         let uri: AMQPUri = "amqp://user:@localhost/".parse().unwrap();
         assert_eq!(uri.authority.userinfo.username, "user");
         assert_eq!(uri.authority.userinfo.password, "");
+    }
+
+    #[test]
+    fn zero_connection_timeout_means_none() {
+        let uri: AMQPUri = "amqp://localhost/?connection_timeout=0".parse().unwrap();
+        assert_eq!(uri.query.connection_timeout, None);
+        let query = AMQPQueryString {
+            connection_timeout: Some(0),
+            ..AMQPQueryString::default()
+        };
+        assert_eq!(query.connection_timeout(), None);
+        let uri = AMQPUri {
+            query,
+            ..AMQPUri::default()
+        };
+        assert_eq!(uri.to_string(), AMQPUri::default().to_string());
+        let uri: AMQPUri = "amqp://localhost/?connection_timeout=50".parse().unwrap();
+        assert_eq!(
+            uri.query.connection_timeout(),
+            Some(Duration::from_millis(50))
+        );
     }
 
     #[test]
