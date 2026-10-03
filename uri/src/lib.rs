@@ -186,9 +186,6 @@ impl FromStr for AMQPUri {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let url = Url::parse(s).map_err(|e| e.to_string())?;
-        if url.cannot_be_a_base() {
-            return Err(format!("Invalid URL: '{s}'"));
-        }
         // Url normalizes dot segments, including percent-encoded ones. The AMQP
         // virtual host is opaque, so read it from the input, after the same
         // cleanup Url applies: surrounding C0 controls and spaces are trimmed,
@@ -199,6 +196,7 @@ impl FromStr for AMQPUri {
         let (_, after_scheme) = input
             .split_once("://")
             .filter(|(raw_scheme, _)| raw_scheme.eq_ignore_ascii_case(url.scheme()))
+            // The input may hold credentials, so do not echo it
             .ok_or_else(|| "AMQP URI must include :// after its scheme".to_string())?;
         let authority_end = after_scheme
             .find(['/', '?', '#'])
@@ -358,6 +356,14 @@ mod test {
     }
 
     #[test]
+    fn errors_do_not_echo_credentials() {
+        let err = "amqp:guest:s3cret@localhost/"
+            .parse::<AMQPUri>()
+            .unwrap_err();
+        assert!(!err.contains("s3cret"));
+    }
+
+    #[test]
     fn whitespace_and_extra_slashes_in_paths() {
         let uri: AMQPUri = " amqp://localhost/v\th\n".parse().unwrap();
         assert_eq!(uri.vhost, "vh");
@@ -502,7 +508,10 @@ mod test {
     #[test]
     fn test_invalid_url() {
         let uri: Result<AMQPUri, String> = "foo:bar".parse();
-        assert_eq!(uri, Err("Invalid URL: 'foo:bar'".to_string()));
+        assert_eq!(
+            uri,
+            Err("AMQP URI must include :// after its scheme".to_string())
+        );
     }
 
     #[test]
