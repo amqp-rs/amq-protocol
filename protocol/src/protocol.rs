@@ -138,6 +138,34 @@ mod test {
     use super::*;
 
     #[test]
+    fn authentication_methods_redact_debug_output() {
+        let secret = LongString::from("top-secret");
+        // How the secret would print if it leaked
+        let leaked = format!("{secret:?}");
+        let redacted = |method: &dyn fmt::Debug, field: &str| {
+            let debug = format!("{method:?}");
+            assert!(!debug.contains(&leaked));
+            assert!(debug.contains(&format!("{field}: \"[REDACTED]\"")));
+            debug
+        };
+        let start_ok = connection::StartOk {
+            mechanism: "PLAIN".into(),
+            response: secret.clone(),
+            ..Default::default()
+        };
+        assert!(redacted(&start_ok, "response").contains("PLAIN"));
+        let secure_ok = connection::SecureOk {
+            response: secret.clone(),
+        };
+        redacted(&secure_ok, "response");
+        let update_secret = connection::UpdateSecret {
+            new_secret: secret,
+            reason: "rotation".into(),
+        };
+        assert!(redacted(&update_secret, "new_secret").contains("rotation"));
+    }
+
+    #[test]
     fn test_description() {
         assert_eq!(
             format!(

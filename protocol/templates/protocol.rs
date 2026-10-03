@@ -209,7 +209,7 @@ pub mod {{snake class.name}} {
 
     {{#each class.methods as |method|}}
     /// {{method.name}} (Generated)
-    #[derive(Clone, Debug, Default, PartialEq)]
+    #[derive(Clone, {{#unless (redact_method class.name method.name)}}Debug, {{/unless}}Default, PartialEq)]
     pub struct {{camel method.name}} {
         {{#each_argument method.arguments as |argument| ~}}
         {{#if @argument_is_value ~}}
@@ -229,6 +229,30 @@ pub mod {{snake class.name}} {
         {{/if ~}}
         {{/each_argument ~}}
     }
+
+    {{#if (redact_method class.name method.name)}}
+    impl fmt::Debug for {{camel method.name}} {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.debug_struct("{{camel method.name}}")
+                {{#each_argument method.arguments as |argument| ~}}
+                {{#if @argument_is_value ~}}
+                {{#unless argument.force_default ~}}
+                .field("{{snake argument.name}}", {{#if (redact_method class.name method.name argument.name)}}&Redacted{{else}}&self.{{snake argument.name}}{{/if}})
+                {{/unless ~}}
+                {{else}}
+                {{#unless argument.ignore_flags ~}}
+                {{#each argument.flags as |flag| ~}}
+                {{#unless flag.force_default ~}}
+                .field("{{snake flag.name}}", &self.{{snake flag.name}})
+                {{/unless ~}}
+                {{/each ~}}
+                {{/unless ~}}
+                {{/if ~}}
+                {{/each_argument ~}}
+                .finish()
+        }
+    }
+    {{/if}}
 
     impl {{camel method.name}} {
         /// Get the AMQP class id for {{method.name}} (Generated)

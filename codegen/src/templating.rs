@@ -1,4 +1,4 @@
-use crate::{specs::*, util::*};
+use crate::{internal::redacted_arguments, specs::*, util::*};
 
 use amq_protocol_types::{AMQPType, AMQPValue};
 use handlebars::{
@@ -59,6 +59,7 @@ impl<'a> HandlebarsAMQPExtension for CodeGenerator<'a> {
         self.register_helper("use_bytes_ref", Box::new(UseBytesRefHelper));
         self.register_helper("each_argument", Box::new(EachArgumentHelper));
         self.register_helper("amqp_value_ref", Box::new(AMQPValueRefHelper));
+        self.register_helper("redact_method", Box::new(RedactMethodHelper));
         self
     }
 
@@ -444,6 +445,48 @@ fn json_value(val: AMQPValue) -> serde_json::Result<Value> {
         AMQPValue::ByteArray(v) => serde_json::to_value(v),
         AMQPValue::Void => Ok(JsonValue::Null),
     }
+}
+
+/// Identify the arguments that carry credentials, which generated Debug output
+/// hides: `redact_method class method` tells whether the method has any, and
+/// `redact_method class method argument` whether that argument is one.
+#[derive(Debug)]
+pub struct RedactMethodHelper;
+
+impl HelperDef for RedactMethodHelper {
+    fn call_inner<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _: &'reg Handlebars<'_>,
+        _: &'rc Context,
+        _: &mut RenderContext<'reg, 'rc>,
+    ) -> Result<ScopedJson<'rc>, RenderError> {
+        let redacted = redacted_arguments(
+            str_param(h, "redact_method", 0, "class")?,
+            str_param(h, "redact_method", 1, "method")?,
+        );
+        let redact = match h.param(2) {
+            Some(_) => redacted.contains(&str_param(h, "redact_method", 2, "argument")?),
+            None => !redacted.is_empty(),
+        };
+        Ok(ScopedJson::Derived(Value::Bool(redact)))
+    }
+}
+
+/// The string parameter at `index`, named `name` in errors
+fn str_param<'a>(
+    h: &'a Helper<'_>,
+    helper: &'static str,
+    index: usize,
+    name: &str,
+) -> Result<&'a str, RenderError> {
+    let value = h
+        .param(index)
+        .ok_or(RenderErrorReason::ParamNotFoundForIndex(helper, index))?;
+    value.value().as_str().ok_or_else(|| {
+        RenderErrorReason::ParamTypeMismatchForName(helper, name.to_string(), "string".to_string())
+            .into()
+    })
 }
 
 #[cfg(test)]

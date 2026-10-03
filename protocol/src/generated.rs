@@ -2029,7 +2029,7 @@ pub mod connection {
         }
     }
     /// start-ok (Generated)
-    #[derive(Clone, Debug, Default, PartialEq)]
+    #[derive(Clone, Default, PartialEq)]
     pub struct StartOk {
         /// client-properties (Generated)
         pub client_properties: FieldTable,
@@ -2039,6 +2039,17 @@ pub mod connection {
         pub response: LongString,
         /// locale (Generated)
         pub locale: ShortString,
+    }
+
+    impl fmt::Debug for StartOk {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.debug_struct("StartOk")
+                .field("client_properties", &self.client_properties)
+                .field("mechanism", &self.mechanism)
+                .field("response", &Redacted)
+                .field("locale", &self.locale)
+                .finish()
+        }
     }
 
     impl StartOk {
@@ -2125,10 +2136,18 @@ pub mod connection {
         }
     }
     /// secure-ok (Generated)
-    #[derive(Clone, Debug, Default, PartialEq)]
+    #[derive(Clone, Default, PartialEq)]
     pub struct SecureOk {
         /// response (Generated)
         pub response: LongString,
+    }
+
+    impl fmt::Debug for SecureOk {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.debug_struct("SecureOk")
+                .field("response", &Redacted)
+                .finish()
+        }
     }
 
     impl SecureOk {
@@ -2510,12 +2529,21 @@ pub mod connection {
         }
     }
     /// update-secret (Generated)
-    #[derive(Clone, Debug, Default, PartialEq)]
+    #[derive(Clone, Default, PartialEq)]
     pub struct UpdateSecret {
         /// new-secret (Generated)
         pub new_secret: LongString,
         /// reason (Generated)
         pub reason: ShortString,
+    }
+
+    impl fmt::Debug for UpdateSecret {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.debug_struct("UpdateSecret")
+                .field("new_secret", &Redacted)
+                .field("reason", &self.reason)
+                .finish()
+        }
     }
 
     impl UpdateSecret {

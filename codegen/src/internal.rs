@@ -6,10 +6,11 @@ use serde_json::Value;
 
 use std::collections::BTreeMap;
 
-type MethodDefaults = (&'static str, &'static [&'static str]);
-type ClassDefaults = (&'static str, &'static [MethodDefaults]);
+/* A method's argument names, and a class's methods with theirs */
+type MethodArguments = (&'static str, &'static [&'static str]);
+type ClassArguments = (&'static str, &'static [MethodArguments]);
 
-const ENFORCED_DEFAULTS: &[ClassDefaults] = &[
+const ENFORCED_DEFAULTS: &[ClassArguments] = &[
     ("access", &[("request-ok", &["ticket"])]),
     (
         "basic",
@@ -123,12 +124,29 @@ const RECEIVE_ONLY: &[(&str, &[&str])] = &[
     ("tx", &["commit-ok", "rollback-ok", "select-ok"]),
 ];
 
+/* Method arguments that carry credentials and must not show up in Debug output */
+const REDACTED_ARGUMENTS: &[ClassArguments] = &[(
+    "connection",
+    &[
+        ("start-ok", &["response"]),
+        ("secure-ok", &["response"]),
+        ("update-secret", &["new-secret"]),
+    ],
+)];
+
 /// Look a name up in one of the override tables above
 fn lookup<T: Copy>(table: &[(&'static str, T)], name: &str) -> Option<T> {
     table
         .iter()
         .find(|(key, _)| *key == name)
         .map(|(_, value)| *value)
+}
+
+/// The arguments of the given method that Debug output must hide
+pub(crate) fn redacted_arguments(class: &str, method: &str) -> &'static [&'static str] {
+    lookup(REDACTED_ARGUMENTS, class)
+        .and_then(|methods| lookup(methods, method))
+        .unwrap_or_default()
 }
 
 /* Modified version of AMQProtocolDefinition to handle deserialization */
@@ -336,7 +354,7 @@ impl _AMQPMethod {
         &self,
         domains: &BTreeMap<String, AMQPType>,
         class_md: Option<&Value>,
-        defaults: Option<&'static [(&'static str, &'static [&'static str])]>,
+        defaults: Option<&'static [MethodArguments]>,
         send_only: Option<&'static [&'static str]>,
         receive_only: Option<&'static [&'static str]>,
     ) -> AMQPMethod {
