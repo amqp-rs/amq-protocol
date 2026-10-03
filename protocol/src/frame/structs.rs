@@ -46,7 +46,7 @@ pub enum AMQPFrameType {
 }
 
 /// The different possible frames
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum AMQPFrame {
     /// Protocol header frame
     ProtocolHeader(ProtocolVersion),
@@ -60,6 +60,38 @@ pub enum AMQPFrame {
     Heartbeat,
     /// Invalid Heartbeat frame (With configurable ChannelId, not following specifications)
     InvalidHeartbeat(ChannelId),
+}
+
+impl fmt::Debug for AMQPFrame {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ProtocolHeader(version) => {
+                f.debug_tuple("ProtocolHeader").field(version).finish()
+            }
+            // Methods carrying credentials redact them in their own Debug output
+            Self::Method(channel, method) => f
+                .debug_tuple("Method")
+                .field(channel)
+                .field(method)
+                .finish(),
+            // Leave out the properties and payload, which carry application data
+            Self::Header(channel, header) => f
+                .debug_struct("Header")
+                .field("channel", channel)
+                .field("class_id", &header.class_id)
+                .field("body_size", &header.body_size)
+                .finish_non_exhaustive(),
+            Self::Body(channel, payload) => f
+                .debug_struct("Body")
+                .field("channel", channel)
+                .field("len", &payload.len())
+                .finish_non_exhaustive(),
+            Self::Heartbeat => f.write_str("Heartbeat"),
+            Self::InvalidHeartbeat(channel) => {
+                f.debug_tuple("InvalidHeartbeat").field(channel).finish()
+            }
+        }
+    }
 }
 
 impl AMQPFrame {
@@ -157,7 +189,7 @@ impl fmt::Display for ProtocolVersion {
 }
 
 /// Raw AMQP Frame
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct AMQPRawFrame<I: ParsableInput> {
     /// The type of frame
     pub frame_type: AMQPFrameType,
@@ -165,6 +197,17 @@ pub struct AMQPRawFrame<I: ParsableInput> {
     pub channel_id: ChannelId,
     /// The payload of the frame
     pub payload: I,
+}
+
+impl<I: ParsableInput> fmt::Debug for AMQPRawFrame<I> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The payload may hold credentials or application data
+        f.debug_struct("AMQPRawFrame")
+            .field("frame_type", &self.frame_type)
+            .field("channel_id", &self.channel_id)
+            .field("payload_len", &self.payload.input_len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// Content header

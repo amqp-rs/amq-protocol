@@ -259,6 +259,54 @@ mod test {
     }
 
     #[test]
+    fn frame_formatting_shows_method_arguments_but_not_credentials_or_payloads() {
+        let frame = AMQPFrame::Method(
+            1,
+            AMQPClass::Queue(queue::AMQPMethod::Declare(queue::Declare {
+                queue: "some_queue".into(),
+                ..Default::default()
+            })),
+        );
+        assert!(format!("{frame:?}").contains("some_queue"));
+        assert!(frame.to_string().contains("some_queue"));
+        let secret = crate::types::LongString::from("top-secret");
+        // How the secret would print if it leaked
+        let leaked = format!("{secret:?}");
+        let frame = AMQPFrame::Method(
+            0,
+            AMQPClass::Connection(connection::AMQPMethod::StartOk(connection::StartOk {
+                response: secret,
+                ..Default::default()
+            })),
+        );
+        assert!(!format!("{frame:?}").contains(&leaked));
+        assert!(!frame.to_string().contains(&leaked));
+        assert!(format!("{frame:?}").contains("[REDACTED]"));
+        assert_eq!(
+            format!("{:?}", AMQPFrame::Body(1, b"top-secret".to_vec())),
+            "Body { channel: 1, len: 10, .. }"
+        );
+        let header = AMQPFrame::Header(
+            1,
+            AMQPContentHeader {
+                class_id: basic::CLASS_ID,
+                body_size: 10,
+                properties: basic::AMQPProperties::default().with_user_id("secret-user".into()),
+            },
+        );
+        assert_eq!(
+            format!("{header:?}"),
+            "Header { channel: 1, class_id: 60, body_size: 10, .. }"
+        );
+        let (_, raw) =
+            parse_raw_frame(AMQPFrameType::Body)(&[0, 1, 0, 0, 0, 3, 1, 2, 3, 206][..]).unwrap();
+        assert_eq!(
+            format!("{raw:?}"),
+            "AMQPRawFrame { frame_type: Body, channel_id: 1, payload_len: 3, .. }"
+        );
+    }
+
+    #[test]
     fn test_parse_declare_queue_frame() {
         let frame = AMQPFrame::Method(
             1,
