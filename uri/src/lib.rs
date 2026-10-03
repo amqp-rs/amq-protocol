@@ -11,7 +11,7 @@
 //! Parses `amqp://` and `amqps://` URIs into an [`AMQPUri`] struct and
 //! provides `Display` / `FromStr` implementations for round-tripping.
 
-use amq_protocol_types::{ChannelId, FrameSize, Heartbeat};
+use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, is_sendable_short_string};
 use url::{Host, Url};
 
 use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr};
@@ -198,6 +198,9 @@ impl FromStr for AMQPUri {
             .filter(|(raw_scheme, _)| raw_scheme.eq_ignore_ascii_case(url.scheme()))
             // The input may hold credentials, so do not echo it
             .ok_or_else(|| "AMQP URI must include :// after its scheme".to_string())?;
+        if url.fragment().is_some() {
+            return Err("AMQP URI fragments are not supported".to_string());
+        }
         let authority_end = after_scheme
             .find(['/', '?', '#'])
             .unwrap_or(after_scheme.len());
@@ -232,8 +235,15 @@ impl FromStr for AMQPUri {
             Some(Host::Ipv6(addr)) => addr.to_string(),
             None => default.authority.host,
         };
+        if host.contains('\0') {
+            return Err("AMQP host must not contain NUL".to_string());
+        }
         let port = url.port().unwrap_or_else(|| scheme.default_port());
         let vhost = raw_vhost.map_or(Ok(default.vhost), percent_decode)?;
+        // connection.open sends the virtual host as a short string
+        if !is_sendable_short_string(&vhost) {
+            return Err("AMQP virtual host must be at most 255 bytes, without NUL".to_string());
+        }
         let frame_max = int_queryparam(&url, "frame_max")?;
         let channel_max = int_queryparam(&url, "channel_max")?;
         let heartbeat = int_queryparam(&url, "heartbeat")?;
@@ -242,6 +252,12 @@ impl FromStr for AMQPUri {
             .query_pairs()
             .find(|(key, _)| key == "auth_mechanism")
             .map_or(Ok(None), |(_, ref value)| value.parse().map(Some))?;
+        // SASL PLAIN, the default mechanism, separates its fields with NUL
+        if auth_mechanism.unwrap_or_default() == SASLMechanism::Plain
+            && (username.contains('\0') || password.contains('\0'))
+        {
+            return Err("SASL PLAIN credentials must not contain NUL".to_string());
+        }
 
         Ok(AMQPUri {
             scheme,
@@ -356,6 +372,27 @@ mod test {
     }
 
     #[test]
+    fn unsendable_uris_are_refused() {
+        for uri in [
+            "amqp://localhost/v%00h",
+            "amqp://h%00st/",
+            "amqp://ad%00min:secret@localhost/",
+            "amqp://admin:se%00cret@localhost/",
+        ] {
+            assert!(uri.parse::<AMQPUri>().is_err(), "{uri}");
+        }
+        assert!(
+            "amqp://admin:se%00cret@localhost/?auth_mechanism=amqplain"
+                .parse::<AMQPUri>()
+                .is_ok()
+        );
+        let long = format!("amqp://localhost/{}", "a".repeat(256));
+        assert!(long.parse::<AMQPUri>().is_err());
+        let ok = format!("amqp://localhost/{}", "a".repeat(255));
+        assert!(ok.parse::<AMQPUri>().is_ok());
+    }
+
+    #[test]
     fn errors_do_not_echo_credentials() {
         let err = "amqp:guest:s3cret@localhost/"
             .parse::<AMQPUri>()
@@ -406,7 +443,11 @@ mod test {
 
     #[test]
     fn invalid_paths() {
-        for uri in ["amqp:/orders", "amqp:/orders://elsewhere"] {
+        for uri in [
+            "amqp:/orders",
+            "amqp:/orders://elsewhere",
+            "amqp://localhost/?heartbeat=10#fragment",
+        ] {
             assert!(uri.parse::<AMQPUri>().is_err(), "{uri}");
         }
     }
