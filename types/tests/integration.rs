@@ -75,6 +75,10 @@ fn invalid_short_strings_are_rejected() {
     assert!(is_sendable_short_string(&"a".repeat(255)));
     assert!(!is_sendable_short_string(&"a".repeat(256)));
     assert!(!is_sendable_short_string("a\0b"));
+    assert!(
+        AMQPValue::try_from(&serde_json::json!("a".repeat(256)), AMQPType::ShortString).is_none()
+    );
+    assert!(AMQPValue::try_from(&serde_json::json!("a\0b"), AMQPType::ShortString).is_none());
 }
 
 #[test]

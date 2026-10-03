@@ -110,7 +110,7 @@ impl AMQPValue {
             AMQPType::DecimalValue => None,
             AMQPType::ShortString => value
                 .as_str()
-                .map(ShortString::from)
+                .and_then(sendable_short_string)
                 .map(AMQPValue::ShortString),
             AMQPType::LongString => value
                 .as_str()
@@ -150,6 +150,12 @@ macro_rules! amqp_value_getter {
             }
         }
     };
+}
+
+/// Values converted from JSON are meant to be sent, so only keep short strings
+/// that serialization accepts.
+fn sendable_short_string(s: &str) -> Option<ShortString> {
+    is_sendable_short_string(s).then(|| s.into())
 }
 
 impl AMQPValue {
