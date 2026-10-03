@@ -31,7 +31,7 @@ rustls-platform-verifier  = ["rustls-common", "tcp-stream/rustls-platform-verifi
 rustls-native-certs       = ["rustls-common", "tcp-stream/rustls-native-certs"]
 rustls-webpki-roots-certs = ["rustls-common", "tcp-stream/rustls-webpki-roots-certs"]
 rustls-common             = ["tcp-stream/rustls-futures"]
-vendored-openssl          = ["tcp-stream/vendored-openssl"]
+vendored-openssl          = ["openssl", "tcp-stream/vendored-openssl"]
 
 # rustls crypto providers. Choose at least one. Otherwise, runtime errors.
 # See https://docs.rs/rustls/latest/rustls/#crate-features. for more info
