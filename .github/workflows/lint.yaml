@@ -24,3 +24,10 @@ jobs:
       - name: Check that the generated code matches the template
         if: ${{ !cancelled() }}
         run: ./regen-code.sh && git diff --exit-code protocol/src/generated.rs
+      # With the codegen feature and a custom location, the build script also
+      # writes the copy that the crate includes from OUT_DIR. A target
+      # directory of its own keeps a copy left by an earlier build from
+      # hiding a missing one.
+      - name: Build with the codegen feature and a custom codegen location
+        if: ${{ !cancelled() }}
+        run: AMQ_PROTOCOL_CODEGEN_DIR="$RUNNER_TEMP" CARGO_TARGET_DIR="$RUNNER_TEMP/codegen-target" cargo check --locked -p amq-protocol --no-default-features --features codegen
