@@ -216,13 +216,17 @@ impl FromStr for AMQPUri {
         let raw_vhost = path.strip_prefix('/');
         let default = AMQPUri::default();
         let scheme = url.scheme().parse::<AMQPScheme>()?;
-        let username = match url.username() {
-            "" => default.authority.userinfo.username,
-            username => percent_decode(username)?,
+        let userinfo = authority.rsplit_once('@').map(|(userinfo, _)| userinfo);
+        let username = if userinfo.is_some() {
+            percent_decode(url.username())?
+        } else {
+            default.authority.userinfo.username
         };
-        let password = url
-            .password()
-            .map_or(Ok(default.authority.userinfo.password), percent_decode)?;
+        let password = if userinfo.is_some_and(|userinfo| userinfo.contains(':')) {
+            percent_decode(url.password().unwrap_or(""))?
+        } else {
+            default.authority.userinfo.password
+        };
         let host = url
             .domain()
             .map_or(Ok(default.authority.host), percent_decode)?;
@@ -325,6 +329,16 @@ impl Default for AMQPUserInfo {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn explicit_empty_credentials() {
+        let uri: AMQPUri = "amqp://:@localhost/".parse().unwrap();
+        assert_eq!(uri.authority.userinfo.username, "");
+        assert_eq!(uri.authority.userinfo.password, "");
+        let uri: AMQPUri = "amqp://user:@localhost/".parse().unwrap();
+        assert_eq!(uri.authority.userinfo.username, "user");
+        assert_eq!(uri.authority.userinfo.password, "");
+    }
 
     #[test]
     fn whitespace_and_extra_slashes_in_paths() {
