@@ -12,9 +12,9 @@
 //! provides `Display` / `FromStr` implementations for round-tripping.
 
 use amq_protocol_types::{ChannelId, FrameSize, Heartbeat};
-use url::Url;
+use url::{Host, Url};
 
-use std::{fmt, num::ParseIntError, str::FromStr};
+use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr};
 
 /// An AMQP Uri
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -227,9 +227,13 @@ impl FromStr for AMQPUri {
         } else {
             default.authority.userinfo.password
         };
-        let host = url
-            .domain()
-            .map_or(Ok(default.authority.host), percent_decode)?;
+        let host = match url.host() {
+            // amqp is not a special scheme, so IPv4 literals come as domains
+            Some(Host::Domain(domain)) => percent_decode(domain)?,
+            Some(Host::Ipv4(addr)) => addr.to_string(),
+            Some(Host::Ipv6(addr)) => addr.to_string(),
+            None => default.authority.host,
+        };
         let port = url.port().unwrap_or_else(|| scheme.default_port());
         let vhost = raw_vhost.map_or(Ok(default.vhost), percent_decode)?;
         let frame_max = int_queryparam(&url, "frame_max")?;
@@ -262,9 +266,14 @@ impl FromStr for AMQPUri {
 
 impl fmt::Display for AMQPUri {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (open, close) = if self.authority.host.parse::<Ipv6Addr>().is_ok() {
+            ("[", "]")
+        } else {
+            ("", "")
+        };
         write!(
             f,
-            "{}://{}:{}@{}:{}/{}",
+            "{}://{}:{}@{open}{}{close}:{}/{}",
             self.scheme,
             percent_encode(&self.authority.userinfo.username),
             percent_encode(&self.authority.userinfo.password),
@@ -329,6 +338,14 @@ impl Default for AMQPUserInfo {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn ipv6_hosts_round_trip() {
+        let uri: AMQPUri = "amqp://[::1]/%2E%2E".parse().unwrap();
+        assert_eq!(uri.authority.host, "::1");
+        assert_eq!(uri.vhost, "..");
+        assert_eq!(uri.to_string().parse::<AMQPUri>(), Ok(uri));
+    }
 
     #[test]
     fn explicit_empty_credentials() {
