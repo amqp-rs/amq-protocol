@@ -1,3 +1,4 @@
+{{#*inline "ref_accessor"}}{{#if (use_str_ref type) ~}}{{#if (use_bytes_ref type) ~}}.as_bytes(){{else}}.as_str(){{/if ~}}{{/if ~}}{{/inline ~}}
 /// Protocol metadata
 pub mod metadata {
     use super::*;
@@ -292,7 +293,7 @@ pub mod {{snake class.name}} {
             {{#if @argument_is_value ~}}
             {{#if argument.force_default ~}}
             {{/if ~}}
-            input = gen_{{snake_type argument.type}}({{#if (and (pass_by_ref argument.type) (not (use_str_ref argument.type))) ~}}&{{/if ~}}{{#if argument.force_default ~}}{{amqp_value_ref argument.default_value}}{{else}}method.{{snake argument.name}}{{#if (use_str_ref argument.type) ~}}{{#if (use_bytes_ref argument.type) ~}}.as_bytes(){{else}}.as_str(){{/if ~}}{{/if ~}}{{/if ~}})(input)?;
+            input = gen_{{snake_type argument.type}}({{#if (and (pass_by_ref argument.type) (not (use_str_ref argument.type))) ~}}&{{/if ~}}{{#if argument.force_default ~}}{{amqp_value_ref argument.default_value}}{{else}}method.{{snake argument.name}}{{> ref_accessor type=argument.type}}{{/if ~}})(input)?;
             {{else}}
             input = gen_flags(&flags_{{@index}})(input)?;
             {{/if ~}}
@@ -358,7 +359,7 @@ pub mod {{snake class.name}} {
             move |mut input| {
                 {{#each class.properties as |property| ~}}
                 if let Some(prop) = props.{{snake property.name}}{{#if (pass_by_ref property.type) ~}}.as_ref(){{/if ~}} {
-                    input = gen_{{snake_type property.type}}(prop{{#if (use_str_ref property.type) ~}}.as_str(){{/if ~}})(input)?;
+                    input = gen_{{snake_type property.type}}(prop{{> ref_accessor type=property.type}})(input)?;
                 }
                 {{/each ~}}
                 Ok(input)
