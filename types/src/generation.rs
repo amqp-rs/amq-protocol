@@ -223,7 +223,7 @@ fn gen_field_array_with_depth<'a, W: Write + BackToTheBuffer + 'a>(
     a: &'a FieldArray,
     depth: usize,
 ) -> impl SerializeFn<W> + 'a {
-    gen_with_len(many_ref(a.as_slice(), move |field| {
+    gen_with_len(many_ref(a, move |field| {
         gen_value_with_depth(field, depth + 1)
     }))
 }

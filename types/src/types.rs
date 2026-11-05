@@ -350,6 +350,27 @@ impl FieldArray {
     pub fn push(&mut self, v: AMQPValue) {
         self.0.push(v);
     }
+
+    /// Get the number of values in the array
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Check whether the array is empty
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl<'a> IntoIterator for &'a FieldArray {
+    type Item = &'a AMQPValue;
+    type IntoIter = std::slice::Iter<'a, AMQPValue>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
 }
 
 impl From<Vec<AMQPValue>> for FieldArray {
@@ -484,6 +505,18 @@ mod test {
         assert_eq!(
             ShortString::try_new("a".repeat(256)),
             Err(ShortStringError(256))
+        );
+    }
+
+    #[test]
+    fn field_array_len_and_iteration() {
+        let array: FieldArray = vec![AMQPValue::Void, AMQPValue::Boolean(true)].into();
+        assert_eq!(array.len(), 2);
+        assert!(!array.is_empty());
+        assert!(FieldArray::default().is_empty());
+        assert_eq!(
+            (&array).into_iter().collect::<Vec<_>>(),
+            array.as_slice().iter().collect::<Vec<_>>()
         );
     }
 }
