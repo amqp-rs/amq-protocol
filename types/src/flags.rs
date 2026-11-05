@@ -20,18 +20,20 @@ impl AMQPFlags {
         self.flags.iter().find(|(n, _)| n == name).map(|(_, v)| *v)
     }
 
+    /// Get the AMQPFlags serialized for AMQP RPC, as an iterator over the bytes
+    pub fn bytes(&self) -> impl Iterator<Item = u8> + Clone + '_ {
+        self.flags.chunks(8).map(|v| {
+            v.iter()
+                .enumerate()
+                .map(|(idx, (_, b))| if *b { 1 << idx } else { 0 })
+                .sum::<u8>()
+        })
+    }
+
     /// Get the AMQPFlags serialized for AMQP RPC
     #[must_use]
     pub fn get_bytes(&self) -> Vec<u8> {
-        self.flags
-            .chunks(8)
-            .map(|v| {
-                v.iter()
-                    .enumerate()
-                    .map(|(idx, (_, b))| if *b { 1 << idx } else { 0 })
-                    .sum()
-            })
-            .collect()
+        self.bytes().collect()
     }
 
     /// Initialize AMQPFlags from AMQP RPC serialization
