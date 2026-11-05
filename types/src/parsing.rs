@@ -251,6 +251,7 @@ fn make_str<I: Input<Item = u8>>(i: I) -> Result<String, std::string::FromUtf8Er
 pub fn parse_short_string<I: ParsableInput>(i: I) -> ParserResult<I, ShortString> {
     context(
         "parse_short_string",
+        // A u8 length prefix keeps it within the ShortString limit
         map(
             map_res(flat_map(parse_short_short_uint, take), make_str),
             ShortString::from,

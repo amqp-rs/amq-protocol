@@ -231,12 +231,20 @@ fn short_string_value<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Stri
 }
 
 impl From<String> for ShortString {
+    /// # Panics
+    ///
+    /// Panics if the string is longer than [MAX_SHORT_STRING_LENGTH] bytes. Use
+    /// [ShortString::try_new] to handle over-long strings.
     fn from(s: String) -> Self {
         Self::try_new(s).expect("ShortString exceeds maximum length")
     }
 }
 
 impl From<&str> for ShortString {
+    /// # Panics
+    ///
+    /// Panics if the string is longer than [MAX_SHORT_STRING_LENGTH] bytes. Use
+    /// [ShortString::try_new] to handle over-long strings.
     fn from(s: &str) -> Self {
         Self::try_new(s).expect("ShortString exceeds maximum length")
     }
