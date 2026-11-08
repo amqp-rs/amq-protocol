@@ -71,6 +71,7 @@ impl AMQPValue {
     }
 
     /// Convert a serde_json::Value into an AMQPValue
+    #[must_use]
     pub fn try_from(value: &Value, amqp_type: AMQPType) -> Option<AMQPValue> {
         match amqp_type {
             AMQPType::Boolean => value.as_bool().map(AMQPValue::Boolean),

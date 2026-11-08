@@ -11,6 +11,7 @@ use cookie_factory::{
 use std::io::Write;
 
 /// Apply a generator and serialize its length at the beginning of buffer
+#[must_use]
 pub fn gen_with_len<W: Write + BackToTheBuffer, F: SerializeFn<W>>(f: F) -> impl SerializeFn<W> {
     back_to_the_buffer(
         4,
@@ -181,6 +182,7 @@ pub fn gen_timestamp<W: Write>(t: Timestamp) -> impl SerializeFn<W> {
 }
 
 /// Generate the [FieldTable](../type.FieldTable.html) in the given buffer (x)
+#[must_use]
 pub fn gen_field_table<'a, W: Write + BackToTheBuffer + 'a>(
     t: &'a FieldTable,
 ) -> impl SerializeFn<W> + 'a {
