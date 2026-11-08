@@ -446,6 +446,16 @@ impl From<&[u8]> for ByteArray {
     }
 }
 
+/// Stands for a credential in `Debug` output, which shows it as `"[REDACTED]"`
+#[derive(Clone, Copy)]
+pub struct Redacted;
+
+impl fmt::Debug for Redacted {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt("[REDACTED]", f)
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -518,5 +528,11 @@ mod test {
             (&array).into_iter().collect::<Vec<_>>(),
             array.as_slice().iter().collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn redacted_debug_output() {
+        let redacted = Redacted;
+        assert_eq!(format!("{redacted:?}"), "\"[REDACTED]\"");
     }
 }
