@@ -20,7 +20,7 @@ name = "amq_protocol_types"
 verbose-errors = []
 
 [dependencies]
-serde_json = "^1.0"
+serde_json = "^1.0.50"
 
 [dependencies.cookie-factory]
 version          = "^0.3"
@@ -32,7 +32,7 @@ version  = "^8.0"
 features = ["std"]
 
 [dependencies.serde]
-version  = "^1.0"
+version  = "^1.0.220"
 features = ["derive"]
 
 [package.metadata.docs.rs]

@@ -70,7 +70,7 @@ version  = "^8.0"
 features = ["std"]
 
 [dependencies.serde]
-version  = "^1.0"
+version  = "^1.0.220"
 features = ["derive"]
 
 [package.metadata.docs.rs]

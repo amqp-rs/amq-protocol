@@ -55,7 +55,7 @@ default-features = false
 features         = ["futures"]
 
 [dependencies.tracing]
-version          = "^0.1"
+version          = "^0.1.30"
 default-features = false
 
 [package.metadata.docs.rs]
