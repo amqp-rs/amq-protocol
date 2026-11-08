@@ -3,9 +3,10 @@ use crate::{internal::redacted_arguments, specs::*, util::*};
 use amq_protocol_types::{AMQPType, AMQPValue};
 use handlebars::{
     self, BlockContext, BlockParams, Context, Handlebars, Helper, HelperDef, HelperResult,
-    JsonValue, Output, RenderContext, RenderError, RenderErrorReason, Renderable, ScopedJson,
-    to_json,
+    JsonValue, Output, PathAndJson, RenderContext, RenderError, RenderErrorReason, Renderable,
+    ScopedJson, to_json,
 };
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{self, Value};
 
 use std::{
@@ -111,17 +112,7 @@ impl HelperDef for CamelHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("camel", 0))?;
-        let param = value.value().as_str().ok_or_else(|| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "camel",
-                "string".to_string(),
-                "string".to_string(),
-            )
-        })?;
-        out.write(&camel_case(param))?;
+        out.write(&camel_case(str_param(h, "camel", 0, "name")?))?;
         Ok(())
     }
 }
@@ -138,20 +129,11 @@ impl HelperDef for SnakeHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("snake", 0))?;
-        let raw = h
-            .param(1)
-            .and_then(|raw| raw.value().as_bool())
-            .unwrap_or(true);
-        let param = value.value().as_str().ok_or_else(|| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "snake",
-                "string".to_string(),
-                "string".to_string(),
-            )
-        })?;
+        let param = str_param(h, "snake", 0, "name")?;
+        let raw = match h.param(1) {
+            Some(_) => typed_param(h, "snake", 1, "raw", "bool")?,
+            None => true,
+        };
         out.write(&snake_case(param, raw))?;
         Ok(())
     }
@@ -169,16 +151,7 @@ impl HelperDef for SnakeTypeHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("snake_type", 0))?;
-        let param: AMQPType = serde_json::from_value(value.value().clone()).map_err(|_| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "snake_type",
-                "AMQPType".to_string(),
-                "string".to_string(),
-            )
-        })?;
+        let param: AMQPType = typed_param(h, "snake_type", 0, "type", "AMQPType")?;
         out.write(&snake_case(&param.to_string(), true))?;
         Ok(())
     }
@@ -196,17 +169,7 @@ impl HelperDef for SanitizeNameHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("sanitize_name", 0))?;
-        let param = value.value().as_str().ok_or_else(|| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "sanitize_name",
-                "string".to_string(),
-                "string".to_string(),
-            )
-        })?;
-        out.write(&param.replace('-', "_"))?;
+        out.write(&str_param(h, "sanitize_name", 0, "name")?.replace('-', "_"))?;
         Ok(())
     }
 }
@@ -223,26 +186,8 @@ impl HelperDef for IncludeMoreHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let amqp_class = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("include_more", 0))?;
-        let amqp_method = h
-            .param(1)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("include_more", 1))?;
-        let amqp_class = amqp_class.value().as_str().ok_or_else(|| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "include_more",
-                "string".to_string(),
-                "class".to_string(),
-            )
-        })?;
-        let amqp_method = amqp_method.value().as_str().ok_or_else(|| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "include_more",
-                "string".to_string(),
-                "method".to_string(),
-            )
-        })?;
+        let amqp_class = str_param(h, "include_more", 0, "class")?;
+        let amqp_method = str_param(h, "include_more", 1, "method")?;
         if let Ok(cargo_manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
             let include = Path::new(&cargo_manifest_dir)
                 .join("templates")
@@ -268,16 +213,7 @@ impl HelperDef for PassByRefHelper {
         _: &'rc Context,
         _: &mut RenderContext<'reg, 'rc>,
     ) -> Result<ScopedJson<'rc>, RenderError> {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("pass_by_ref", 0))?;
-        let param: AMQPType = serde_json::from_value(value.value().clone()).map_err(|_| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "pass_by_ref",
-                "AMQPType".to_string(),
-                "string".to_string(),
-            )
-        })?;
+        let param: AMQPType = typed_param(h, "pass_by_ref", 0, "type", "AMQPType")?;
         let pass_by_ref = matches!(
             param,
             AMQPType::ShortString
@@ -301,12 +237,10 @@ impl HelperDef for UseStrRefHelper {
         _: &'rc Context,
         _: &mut RenderContext<'reg, 'rc>,
     ) -> Result<ScopedJson<'rc>, RenderError> {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("use_str_ref", 0))?;
-        let param = serde_json::from_value::<AMQPType>(value.value().clone()).ok();
+        // Anything but an AMQPType is not a string type
+        let amqp_type = AMQPType::deserialize(param(h, "use_str_ref", 0)?.value()).ok();
         let use_str_ref = matches!(
-            param,
+            amqp_type,
             Some(AMQPType::ShortString) | Some(AMQPType::LongString)
         );
         Ok(ScopedJson::Derived(JsonValue::from(use_str_ref)))
@@ -324,11 +258,9 @@ impl HelperDef for UseBytesRefHelper {
         _: &'rc Context,
         _: &mut RenderContext<'reg, 'rc>,
     ) -> Result<ScopedJson<'rc>, RenderError> {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("use_bytes_ref", 0))?;
-        let param = serde_json::from_value::<AMQPType>(value.value().clone()).ok();
-        let use_bytes_ref = matches!(param, Some(AMQPType::LongString));
+        // Anything but an AMQPType is not a byte string type
+        let amqp_type = AMQPType::deserialize(param(h, "use_bytes_ref", 0)?.value()).ok();
+        let use_bytes_ref = matches!(amqp_type, Some(AMQPType::LongString));
         Ok(ScopedJson::Derived(JsonValue::from(use_bytes_ref)))
     }
 }
@@ -345,24 +277,16 @@ impl HelperDef for EachArgumentHelper {
         rc: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let value = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("each_argument", 0))?;
+        let value = param(h, "each_argument", 0)?;
 
         if let Some(t) = h.template() {
+            let arguments: Vec<AMQPArgument> =
+                typed_param(h, "each_argument", 0, "arguments", "Vec<AMQPArgument>")?;
             let mut block_context = BlockContext::new();
             if let Some(path) = value.context_path() {
                 *block_context.base_path_mut() = path.to_vec();
             }
             rc.push_block(block_context);
-            let arguments: Vec<AMQPArgument> = serde_json::from_value(value.value().clone())
-                .map_err(|_| {
-                    RenderErrorReason::ParamTypeMismatchForName(
-                        "each_argument",
-                        "Vec<AMQPArgument>".to_string(),
-                        "arguments".to_string(),
-                    )
-                })?;
             let len = arguments.len();
             let array_path = value.context_path();
             for (index, argument) in arguments.iter().enumerate() {
@@ -409,16 +333,7 @@ impl HelperDef for AMQPValueRefHelper {
         _: &'rc Context,
         _: &mut RenderContext<'reg, 'rc>,
     ) -> Result<ScopedJson<'rc>, RenderError> {
-        let arg = h
-            .param(0)
-            .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex("amqp_value", 0))?;
-        let param = serde_json::from_value(arg.value().clone()).map_err(|_| {
-            RenderErrorReason::ParamTypeMismatchForName(
-                "amqp_value",
-                "AMQPValue".to_string(),
-                "value".to_string(),
-            )
-        })?;
+        let param = typed_param(h, "amqp_value_ref", 0, "value", "AMQPValue")?;
         let value = json_value(param).map_err(RenderErrorReason::SerdeError)?;
         Ok(ScopedJson::Derived(value))
     }
@@ -473,6 +388,22 @@ impl HelperDef for RedactMethodHelper {
     }
 }
 
+/// The parameter at `index`
+fn param<'a, 'rc>(
+    h: &'a Helper<'rc>,
+    helper: &'static str,
+    index: usize,
+) -> Result<&'a PathAndJson<'rc>, RenderError> {
+    h.param(index)
+        .ok_or_else(|| RenderErrorReason::ParamNotFoundForIndex(helper, index).into())
+}
+
+/// The error for the parameter `name` when it is not of the `expected` type
+fn type_mismatch(helper: &'static str, name: &str, expected: &str) -> RenderError {
+    RenderErrorReason::ParamTypeMismatchForName(helper, name.to_string(), expected.to_string())
+        .into()
+}
+
 /// The string parameter at `index`, named `name` in errors
 fn str_param<'a>(
     h: &'a Helper<'_>,
@@ -480,13 +411,22 @@ fn str_param<'a>(
     index: usize,
     name: &str,
 ) -> Result<&'a str, RenderError> {
-    let value = h
-        .param(index)
-        .ok_or(RenderErrorReason::ParamNotFoundForIndex(helper, index))?;
-    value.value().as_str().ok_or_else(|| {
-        RenderErrorReason::ParamTypeMismatchForName(helper, name.to_string(), "string".to_string())
-            .into()
-    })
+    param(h, helper, index)?
+        .value()
+        .as_str()
+        .ok_or_else(|| type_mismatch(helper, name, "string"))
+}
+
+/// The parameter at `index` deserialized as `expected`, named `name` in errors
+fn typed_param<T: DeserializeOwned>(
+    h: &Helper<'_>,
+    helper: &'static str,
+    index: usize,
+    name: &str,
+    expected: &str,
+) -> Result<T, RenderError> {
+    T::deserialize(param(h, helper, index)?.value())
+        .map_err(|_| type_mismatch(helper, name, expected))
 }
 
 #[cfg(test)]
@@ -616,5 +556,36 @@ flag1: true
 flag2: false
 "#
         );
+    }
+
+    #[test]
+    fn helper_errors_name_the_parameter_and_the_expected_type() {
+        let codegen = CodeGenerator::default().register_amqp_helpers();
+        let mismatch =
+            |template: &str| match codegen.render_template(template, &()).unwrap_err().reason() {
+                RenderErrorReason::ParamTypeMismatchForName(helper, name, expected) => {
+                    (*helper, name.clone(), expected.clone())
+                }
+                reason => panic!("unexpected error for {template}: {reason:?}"),
+            };
+        assert_eq!(
+            mismatch("{{camel 1}}"),
+            ("camel", "name".to_string(), "string".to_string())
+        );
+        assert_eq!(
+            mismatch("{{snake \"name\" \"false\"}}"),
+            ("snake", "raw".to_string(), "bool".to_string())
+        );
+        assert_eq!(
+            mismatch("{{snake_type 1}}"),
+            ("snake_type", "type".to_string(), "AMQPType".to_string())
+        );
+        assert!(matches!(
+            codegen
+                .render_template("{{amqp_value_ref}}", &())
+                .unwrap_err()
+                .reason(),
+            RenderErrorReason::ParamNotFoundForIndex("amqp_value_ref", 0)
+        ));
     }
 }
