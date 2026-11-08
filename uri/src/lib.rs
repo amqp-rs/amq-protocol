@@ -212,7 +212,8 @@ impl FromStr for AMQPUri {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let url = Url::parse(s).map_err(|e| e.to_string())?;
+        // The input may hold credentials, so do not echo it
+        let no_separator = || "AMQP URI must include :// after its scheme".to_string();
         // Url normalizes dot segments, including percent-encoded ones. The AMQP
         // virtual host is opaque, so read it from the input, after the same
         // cleanup Url applies: surrounding C0 controls and spaces are trimmed,
@@ -220,31 +221,44 @@ impl FromStr for AMQPUri {
         let input = s
             .trim_matches(|c: char| c <= ' ')
             .replace(['\t', '\n', '\r'], "");
-        let (_, after_scheme) = input
-            .split_once("://")
-            .filter(|(raw_scheme, _)| raw_scheme.eq_ignore_ascii_case(url.scheme()))
-            // The input may hold credentials, so do not echo it
-            .ok_or_else(|| "AMQP URI must include :// after its scheme".to_string())?;
-        if url.fragment().is_some() {
-            return Err("AMQP URI fragments are not supported".to_string());
-        }
+        let Some((raw_scheme, after_scheme)) = input.split_once("://") else {
+            // Let Url explain what is wrong when it can
+            Url::parse(&input).map_err(|e| e.to_string())?;
+            return Err(no_separator());
+        };
         let authority_end = after_scheme
             .find(['/', '?', '#'])
             .unwrap_or(after_scheme.len());
         let (authority, rest) = after_scheme.split_at(authority_end);
+        let default = AMQPUri::default();
+        // The RabbitMQ URI spec gives an authority without a host the default
+        // one, which Url refuses next to userinfo or a port
+        let (userinfo_part, host_port) =
+            authority.split_at(authority.rfind('@').map_or(0, |at| at + 1));
         // Url ends the port at a backslash, even for amqp, so the virtual
         // host would not start where Url's path does
-        let host_port = authority
-            .rsplit_once('@')
-            .map_or(authority, |(_, host_port)| host_port);
         if host_port.contains('\\') {
             return Err("AMQP host and port must not contain a backslash".to_string());
         }
+        let url = if host_port.is_empty() || host_port.starts_with(':') {
+            Url::parse(&format!(
+                "{raw_scheme}://{userinfo_part}{}{host_port}{rest}",
+                default.authority.host
+            ))
+        } else {
+            Url::parse(&input)
+        }
+        .map_err(|e| e.to_string())?;
+        if !raw_scheme.eq_ignore_ascii_case(url.scheme()) {
+            return Err(no_separator());
+        }
+        if url.fragment().is_some() {
+            return Err("AMQP URI fragments are not supported".to_string());
+        }
         let path = rest.split_once(['?', '#']).map_or(rest, |(path, _)| path);
         let raw_vhost = path.strip_prefix('/');
-        let default = AMQPUri::default();
         let scheme = url.scheme().parse::<AMQPScheme>()?;
-        let userinfo = authority.rsplit_once('@').map(|(userinfo, _)| userinfo);
+        let userinfo = userinfo_part.strip_suffix('@');
         let username = if userinfo.is_some() {
             percent_decode(url.username())?
         } else {
@@ -475,6 +489,30 @@ mod test {
         let uri: AMQPUri = "amqp://local%2Fhost/".parse().unwrap();
         assert_eq!(uri.authority.host, "local/host");
         assert_eq!(uri.to_string().parse::<AMQPUri>(), Ok(uri));
+    }
+
+    #[test]
+    fn authorities_without_a_host_use_the_default_one() {
+        let uri: AMQPUri = "amqp://user@".parse().unwrap();
+        assert_eq!(uri.authority.host, "localhost");
+        assert_eq!(uri.authority.userinfo.username, "user");
+        assert_eq!(uri.authority.userinfo.password, "guest");
+        let uri: AMQPUri = "amqp://user:pass@".parse().unwrap();
+        assert_eq!(uri.authority.userinfo.password, "pass");
+        let uri: AMQPUri = "amqp://:10000".parse().unwrap();
+        assert_eq!(uri.authority.host, "localhost");
+        assert_eq!(uri.authority.port, 10000);
+        let uri: AMQPUri = "amqp:///vhost".parse().unwrap();
+        assert_eq!(uri.authority.host, "localhost");
+        assert_eq!(uri.vhost, "vhost");
+        assert_eq!("amqp://".parse::<AMQPUri>(), Ok(AMQPUri::default()));
+        for uri in ["amqp://user@#x", "amqp://:10000#x"] {
+            assert_eq!(
+                uri.parse::<AMQPUri>(),
+                Err("AMQP URI fragments are not supported".to_string()),
+                "{uri}"
+            );
+        }
     }
 
     #[test]
