@@ -12,6 +12,7 @@
 //! provides `Display` / `FromStr` implementations for round-tripping.
 
 use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, Redacted, is_sendable_short_string};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use url::{Host, Url};
 
 use std::{fmt, net::Ipv6Addr, num::ParseIntError, str::FromStr, time::Duration};
@@ -178,9 +179,13 @@ fn percent_decode(s: &str) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
-fn percent_encode<'a>(s: &'a str) -> percent_encoding::PercentEncode<'a> {
-    percent_encoding::utf8_percent_encode(s, percent_encoding::NON_ALPHANUMERIC)
-}
+/// Every host character outside RFC 3986's unreserved set, so that Display
+/// never writes one that ends or splits the host or that Url refuses in one
+const HOST_ESCAPED: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
 
 impl Default for AMQPUri {
     fn default() -> Self {
@@ -303,20 +308,27 @@ impl FromStr for AMQPUri {
 
 impl fmt::Display for AMQPUri {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (open, close) = if self.authority.host.parse::<Ipv6Addr>().is_ok() {
-            ("[", "]")
-        } else {
-            ("", "")
-        };
         write!(
             f,
-            "{}://{}:{}@{open}{}{close}:{}/{}",
+            "{}://{}:{}@",
             self.scheme,
-            percent_encode(&self.authority.userinfo.username),
-            percent_encode(&self.authority.userinfo.password),
-            self.authority.host,
+            utf8_percent_encode(&self.authority.userinfo.username, NON_ALPHANUMERIC),
+            utf8_percent_encode(&self.authority.userinfo.password, NON_ALPHANUMERIC),
+        )?;
+        if self.authority.host.parse::<Ipv6Addr>().is_ok() {
+            write!(f, "[{}]", self.authority.host)?;
+        } else {
+            write!(
+                f,
+                "{}",
+                utf8_percent_encode(&self.authority.host, HOST_ESCAPED)
+            )?;
+        }
+        write!(
+            f,
+            ":{}/{}",
             self.authority.port,
-            percent_encode(&self.vhost),
+            utf8_percent_encode(&self.vhost, NON_ALPHANUMERIC)
         )?;
         let mut sep = '?';
         if let Some(v) = self.query.frame_max {
@@ -434,6 +446,35 @@ mod test {
         assert!(long.parse::<AMQPUri>().is_err());
         let ok = format!("amqp://localhost/{}", "a".repeat(255));
         assert!(ok.parse::<AMQPUri>().is_ok());
+    }
+
+    #[test]
+    fn hosts_with_delimiters_round_trip() {
+        let with_host = |host: &str| AMQPUri {
+            authority: AMQPAuthority {
+                host: host.to_string(),
+                ..AMQPAuthority::default()
+            },
+            ..AMQPUri::default()
+        };
+        for host in [
+            "local/host",
+            "a@b",
+            "fe80::1%eth0",
+            "with:colon",
+            "a<b>c",
+            "a^b|c",
+            "a!$&'()*+,;=b",
+            "a\"b`c{d}e f",
+        ] {
+            let uri = with_host(host);
+            assert_eq!(uri.to_string().parse::<AMQPUri>(), Ok(uri));
+        }
+        let uri = with_host("rabbit_1.example-host.com");
+        assert!(uri.to_string().contains("@rabbit_1.example-host.com:"));
+        let uri: AMQPUri = "amqp://local%2Fhost/".parse().unwrap();
+        assert_eq!(uri.authority.host, "local/host");
+        assert_eq!(uri.to_string().parse::<AMQPUri>(), Ok(uri));
     }
 
     #[test]
