@@ -46,7 +46,7 @@ version = "=10.6.3"
 path    = "../uri"
 
 [dependencies.async-rs]
-version = "^0.8"
+version = "^0.8.4"
 default-features = false
 
 [dependencies.tcp-stream]

@@ -21,8 +21,8 @@ version = "=10.6.3"
 path    = "../types"
 
 [dependencies]
-percent-encoding = "^2.0"
-url              = "^2.0"
+percent-encoding = "^2.3.1"
+url              = "^2.5.4"
 
 [package.metadata.docs.rs]
 all-features = true
