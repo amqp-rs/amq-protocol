@@ -50,7 +50,7 @@
 use amq_protocol_uri::{AMQPScheme, AMQPUri};
 use async_rs::{Runtime, traits::*};
 use cfg_if::cfg_if;
-use std::{io, time::Duration};
+use std::io;
 use tracing::trace;
 
 /// Re-export TcpStream
@@ -127,8 +127,8 @@ impl AMQPUriTcpExt for AMQPUri {
             }
         }
         trace!(uri = ?uri, "Connecting.");
-        let stream = if let Some(timeout) = self.query.connection_timeout {
-            TcpStream::connect_timeout(uri, Duration::from_millis(timeout))
+        let stream = if let Some(timeout) = self.query.connection_timeout() {
+            TcpStream::connect_timeout(uri, timeout)
         } else {
             TcpStream::connect(uri)
         }?;
@@ -194,6 +194,15 @@ mod tests {
             uri.connect(),
             Err(HandshakeError::Failure(err)) if err.kind() == io::ErrorKind::Unsupported
         ));
+    }
+
+    #[test]
+    fn zero_connection_timeout_means_no_timeout() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut uri: AMQPUri = format!("amqp://127.0.0.1:{port}/").parse().unwrap();
+        uri.query.connection_timeout = Some(0);
+        assert!(uri.connect().is_ok());
     }
 
     // Every TLS feature gives tcp-stream both backends. Checking the tests of
