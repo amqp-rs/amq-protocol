@@ -14,3 +14,10 @@ jobs:
     steps:
       - uses: amqp-rs/actions/checkout@main
       - uses: amqp-rs/actions/lint@main
+      # Steps after the lint action run even when it failed, so that one push
+      # reports every problem.
+      #
+      # protocol/src/generated.rs is the checked-in output of the template.
+      - name: Check that the generated code matches the template
+        if: ${{ !cancelled() }}
+        run: ./regen-code.sh && git diff --exit-code protocol/src/generated.rs
