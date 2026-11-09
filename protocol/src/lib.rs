@@ -75,3 +75,8 @@ pub mod auth;
 pub mod frame;
 /// Code-generated AMQP 0-9-1 method and property types derived from the RabbitMQ spec.
 pub mod protocol;
+
+// Runs the README's example as a doctest
+#[cfg(all(doctest, readme))]
+#[doc = include_str!(env!("AMQ_PROTOCOL_README"))]
+struct ReadmeDoctests;

@@ -77,6 +77,41 @@ is opened. A backend that another crate enables on `tcp-stream` counts too.
 | `verbose-errors` | More detailed AMQP parser error messages |
 | `hickory-dns` | Hickory DNS resolver (avoids spurious network hangs) |
 
+## Example
+
+Parse connection parameters from a URI, then write a frame and read it back:
+
+```rust
+use amq_protocol::{
+    frame::{AMQPFrame, WriteContext, gen_frame, parse_frame},
+    protocol::{AMQPClass, basic},
+    uri::AMQPUri,
+};
+
+fn main() {
+    // Connection parameters, as the RabbitMQ URI spec lays them out
+    let uri: AMQPUri = "amqps://user:secret@rabbit.example.com/production?heartbeat=30"
+        .parse()
+        .unwrap();
+    assert_eq!(uri.authority.port, 5671);
+    assert_eq!(uri.vhost, "production");
+    assert_eq!(uri.query.heartbeat, Some(30));
+
+    // A basic.qos method frame for channel 1, serialized and parsed back
+    let qos = basic::Qos {
+        prefetch_count: 10,
+        global: false,
+    };
+    let frame = AMQPFrame::Method(1, AMQPClass::Basic(basic::AMQPMethod::Qos(qos)));
+    let (bytes, _) = gen_frame(&frame)(WriteContext::from(Vec::new()))
+        .unwrap()
+        .into_inner();
+    let (rest, parsed) = parse_frame(bytes.as_slice()).unwrap();
+    assert!(rest.is_empty());
+    assert_eq!(parsed, frame);
+}
+```
+
 ## Codec and URI behaviour
 
 Field tables and arrays are limited to 64 levels of nesting when parsing,

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Build / check
 cargo check --all --bins --examples --tests --all-features
 
-# Test
+# Test (the README's example runs as an amq-protocol doctest)
 cargo test
 
 # Lint
