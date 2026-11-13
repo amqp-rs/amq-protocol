@@ -20,7 +20,12 @@ pub enum AMQPValue {
     LongInt(LongInt),
     /// A u32
     LongUInt(LongUInt),
-    /// An i64
+    /// An i64. There is no unsigned variant, on purpose: like RabbitMQ, the
+    /// codec reads both 64-bit integer field types (`l` and `L`) as signed and
+    /// writes `l`, so an unsigned value above `i64::MAX` shows up negative,
+    /// with the same bits. [AMQPValue::try_from] and
+    /// [parse_raw_value](crate::parsing::parse_raw_value) do the same when
+    /// asked for an [AMQPType::LongLongUInt].
     LongLongInt(LongLongInt),
     /// An f32
     Float(Float),

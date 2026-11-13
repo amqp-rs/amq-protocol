@@ -28,7 +28,7 @@ pub enum AMQPType {
     LongUInt,
     /// An i64
     LongLongInt,
-    /// A u64
+    /// A u64. Field values hold it as an i64: see [AMQPValue::LongLongInt]
     LongLongUInt,
     /// An f32
     Float,
