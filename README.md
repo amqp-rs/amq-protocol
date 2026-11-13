@@ -144,7 +144,9 @@ literal hosts are supported. It refuses URIs it could not use: those without
 containing NUL, a host containing NUL, a host or port followed by an unescaped
 backslash, or NUL in the credentials under SASL PLAIN, the default mechanism,
 which separates its fields with NUL. A zero `connection_timeout` means no
-timeout.
+timeout. The message of a refused URI never holds its credentials: of the
+input, it only quotes the scheme or the SASL mechanism, when they are
+well-formed.
 
 `auth::Credentials` can be built from any username and password, so
 `Credentials::try_sasl_auth_string` applies the same rule when it encodes them

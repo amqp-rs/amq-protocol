@@ -20,6 +20,10 @@
 //! after the host, where Url would end the port, and credentials containing NUL
 //! with SASL PLAIN, the default mechanism. A zero `connection_timeout` means no
 //! timeout.
+//!
+//! The message of a parse failure never holds the credentials: of the input,
+//! it only quotes a scheme or a SASL mechanism name, and only when they are
+//! well-formed.
 
 use amq_protocol_types::{ChannelId, FrameSize, Heartbeat, Redacted, is_sendable_short_string};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
@@ -57,9 +61,18 @@ impl FromStr for AMQPScheme {
         match s {
             "amqp" => Ok(AMQPScheme::AMQP),
             "amqps" => Ok(AMQPScheme::AMQPS),
-            s => Err(format!("Invalid AMQP scheme: {s}")),
+            s if is_scheme(s) => Err(format!("Invalid AMQP scheme: {s}")),
+            _ => Err("Invalid AMQP scheme".to_string()),
         }
     }
+}
+
+/// Whether `s` is a scheme as RFC 3986 writes one, which leaves no room for
+/// the credentials of a malformed URI
+fn is_scheme(s: &str) -> bool {
+    let mut bytes = s.bytes();
+    bytes.next().is_some_and(|b| b.is_ascii_alphabetic())
+        && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
 }
 
 impl fmt::Display for AMQPScheme {
@@ -177,9 +190,18 @@ impl FromStr for SASLMechanism {
             "external" => Ok(SASLMechanism::External),
             "plain" => Ok(SASLMechanism::Plain),
             "rabbit-cr-demo" => Ok(SASLMechanism::RabbitCrDemo),
-            s => Err(format!("Invalid SASL mechanism: {s}")),
+            s if is_mechanism_name(s) => Err(format!("Invalid SASL mechanism: {s}")),
+            _ => Err("Invalid SASL mechanism".to_string()),
         }
     }
+}
+
+/// Whether `s` is a SASL mechanism name as RFC 4422 writes one, in any case,
+/// which leaves no room for the credentials of a malformed URI
+fn is_mechanism_name(s: &str) -> bool {
+    (1..=20).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
 fn percent_decode(s: &str) -> Result<String, String> {
@@ -527,10 +549,71 @@ mod test {
 
     #[test]
     fn errors_do_not_echo_credentials() {
-        let err = "amqp:guest:s3cret@localhost/"
-            .parse::<AMQPUri>()
-            .unwrap_err();
-        assert!(!err.contains("s3cret"));
+        for uri in [
+            "amqp:guest:s3cret@localhost/",
+            // What precedes :// is not a scheme
+            "guest:s3cret@localhost://vhost",
+            "amqp:guest:s3cret@localhost://vhost",
+            "s3cret@localhost://vhost",
+            // Each failure past the userinfo
+            "amqp://guest:s3cret@local host/",
+            "amqp://guest:s3cret@localhost:port/",
+            "amqp://guest:s3cret@localhost:5672\\vhost",
+            "amqp://guest:s3cret@localhost/#fragment",
+            "http://guest:s3cret@localhost/",
+            "amqp://guest:s3cret%FF@localhost/",
+            "amqp://guest:s3cret@local%FFhost/",
+            "amqp://guest:s3cret@local%00host/",
+            "amqp://guest:s3cret@localhost/v%FFhost",
+            "amqp://guest:s3cret@localhost/v%00host",
+            "amqp://guest:s3cret@localhost/?heartbeat=often",
+            "amqp://guest:s3cret@localhost/?auth_mechanism=none",
+            "amqp://guest:s3cret%00@localhost/",
+            // What stands for the SASL mechanism is not a name
+            "amqp://?auth_mechanism=guest:s3cret@localhost",
+            "amqp://localhost/?auth_mechanism=s3cret%40localhost",
+        ] {
+            let err = uri.parse::<AMQPUri>().unwrap_err();
+            assert!(!err.contains("s3cret"), "{uri}: {err}");
+        }
+        for scheme in ["guest:s3cret@localhost", "s3cret@localhost", "9p", ""] {
+            assert_eq!(
+                scheme.parse::<AMQPScheme>(),
+                Err("Invalid AMQP scheme".to_string()),
+                "{scheme}"
+            );
+        }
+        for mechanism in ["guest:s3cret@localhost", "a-name-over-20-characters", ""] {
+            assert_eq!(
+                mechanism.parse::<SASLMechanism>(),
+                Err("Invalid SASL mechanism".to_string()),
+                "{mechanism}"
+            );
+        }
+    }
+
+    #[test]
+    fn errors_name_a_well_formed_scheme_or_mechanism() {
+        assert_eq!(
+            "AMQP+ssl".parse::<AMQPScheme>(),
+            Err("Invalid AMQP scheme: AMQP+ssl".to_string())
+        );
+        assert_eq!(
+            "AMQP+ssl://localhost/".parse::<AMQPUri>(),
+            Err("Invalid AMQP scheme: amqp+ssl".to_string())
+        );
+        assert_eq!(
+            "SCRAM-SHA-256".parse::<SASLMechanism>(),
+            Err("Invalid SASL mechanism: scram-sha-256".to_string())
+        );
+        assert_eq!(
+            "amqp://localhost/?auth_mechanism=SCRAM-SHA-256".parse::<AMQPUri>(),
+            Err("Invalid SASL mechanism: scram-sha-256".to_string())
+        );
+        assert_eq!(
+            "amqp://localhost/?auth_mechanism=".parse::<AMQPUri>(),
+            Err("Invalid SASL mechanism".to_string())
+        );
     }
 
     #[test]
