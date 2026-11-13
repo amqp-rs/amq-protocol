@@ -520,6 +520,10 @@ mod test {
                 }
             ))
         );
+        // -0.42: a negative mantissa comes as its two's complement
+        let (_, decimal) = parse_decimal_value(&[2, 255, 255, 255, 214][..]).unwrap();
+        assert_eq!(decimal.value, 4294967254);
+        assert_eq!(decimal.value as i32, -42);
     }
 
     #[test]

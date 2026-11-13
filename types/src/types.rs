@@ -196,12 +196,17 @@ pub struct FieldTable(#[serde(deserialize_with = "nested")] BTreeMap<ShortString
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct ByteArray(Vec<u8>);
 
-/// A Decimal value composed of a scale and a value
+/// A Decimal value composed of a scale and a value: the mantissa `value`
+/// divided by ten to the power of `scale`
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct DecimalValue {
-    /// The scale of the value
+    /// The scale of the value: its number of decimal digits
     pub scale: ShortShortUInt,
-    /// The actual value
+    /// The actual value. AMQP 0-9-1 describes this mantissa as a signed 32-bit
+    /// integer, and the codec reads and writes its four bytes as an unsigned
+    /// one: a negative mantissa shows up as its two's complement, with the
+    /// same bits, so `value as i32` is the signed mantissa and
+    /// `mantissa as u32` the value that encodes it.
     pub value: LongUInt,
 }
 

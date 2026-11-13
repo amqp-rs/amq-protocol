@@ -531,6 +531,18 @@ mod test {
             ),
             Ok((vec![2, 0, 0, 0, 42], 5))
         );
+        // -0.42: a negative mantissa goes as its two's complement
+        assert_eq!(
+            test_gen!(
+                &mut [0, 0, 0, 0, 0][..],
+                gen_decimal_value,
+                DecimalValue {
+                    scale: 2,
+                    value: -42_i32 as u32
+                }
+            ),
+            Ok((vec![2, 255, 255, 255, 214], 5))
+        );
     }
 
     #[test]
