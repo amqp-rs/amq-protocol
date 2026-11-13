@@ -18,6 +18,11 @@
 //! [`frame::gen_frame`] refuses to write them; [`frame::AMQPFrame::is_valid`]
 //! tells them apart.
 //!
+//! The [`frame`] module also knows the geometry of frames:
+//! [`frame::FRAME_OVERHEAD`], [`frame::frame_len`] for the length of an
+//! incoming frame from its first bytes, and
+//! [`frame::AMQPFrame::serialized_len`] to measure a frame without a buffer.
+//!
 //! # Feature flags
 //!
 //! ## Async runtime (pick at most one)

@@ -127,6 +127,12 @@ NUL. In the same way, `parse_frame` hands frames breaking the channel rules to
 the caller, which can then report the violation, while `gen_frame` refuses to
 write them.
 
+The `frame` module carries the frame geometry a client needs to respect the
+negotiated maximum frame size: `FRAME_OVERHEAD` (the 7-byte header and the end
+octet), `frame_len` to learn the length of an incoming frame from its first 7
+bytes, and `AMQPFrame::serialized_len` (or `serialized_len` for any
+serializer) to measure without allocating.
+
 `AMQPUri` implements the RabbitMQ URI spec with one leniency: an unescaped `/`
 in the virtual host is kept, so `amqp://host/a/b` connects to the `a/b` virtual
 host. The virtual host is read verbatim (`..` stays `..`), explicit empty

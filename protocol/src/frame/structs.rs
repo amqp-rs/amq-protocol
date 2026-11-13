@@ -1,5 +1,20 @@
-use crate::{frame::parsing::traits::ParsableInput, protocol::*, types::*};
+use crate::{
+    frame::{GenError, gen_frame, parsing::traits::ParsableInput, serialized_len},
+    protocol::*,
+    types::*,
+};
 use std::fmt;
+
+/// The size of what precedes a frame's payload: its type, its channel and the
+/// size of the payload
+pub const FRAME_HEADER_SIZE: usize = 7;
+/// The size of the frame end octet, which follows a frame's payload
+pub const FRAME_END_SIZE: usize = 1;
+/// What a frame adds to the size of its payload: its header and its end octet
+pub const FRAME_OVERHEAD: usize = FRAME_HEADER_SIZE + FRAME_END_SIZE;
+/// The size of the protocol header, which has neither the header nor the end
+/// octet of a frame
+pub const PROTOCOL_HEADER_SIZE: usize = 8;
 
 /// Enum representing an AMQP channel
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,11 +130,19 @@ impl AMQPFrame {
         }
     }
 
+    /// The number of bytes this frame serializes to, without allocating a
+    /// buffer for them
+    ///
+    /// Fails as [gen_frame] does.
+    pub fn serialized_len(&self) -> Result<u64, GenError> {
+        serialized_len(gen_frame(self))
+    }
+
     /// Whether the frame follows the channel rules: connection methods and
     /// heartbeats only on channel 0, other methods and content frames never on
     /// it, and content headers only for the basic class.
     ///
-    /// [gen_frame](crate::frame::gen_frame) refuses frames that break them,
+    /// [gen_frame] refuses frames that break them,
     /// while [parse_frame](crate::frame::parse_frame) returns them so that the
     /// caller can answer with `connection.close`.
     #[must_use]

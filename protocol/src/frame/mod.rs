@@ -1,6 +1,10 @@
 mod structs;
 
-pub use self::{generation::gen_frame, parsing::parse_frame, structs::*};
+pub use self::{
+    generation::{Discard, gen_frame, serialized_len},
+    parsing::{frame_len, parse_frame},
+    structs::*,
+};
 
 pub use crate::types::{
     generation::{

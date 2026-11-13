@@ -56,6 +56,37 @@ pub fn parse_frame_type<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrameType
     .parse(i)
 }
 
+/// The total length on the wire of the frame that starts `i`, its header and
+/// its end octet included, or what is missing to tell it
+///
+/// It only reads the first [`FRAME_HEADER_SIZE`] bytes, and never allocates:
+/// a caller can bound a frame, or make room for it, before buffering its
+/// payload. A protocol header, which starts with `AMQP`, is always
+/// [`PROTOCOL_HEADER_SIZE`] bytes long. Nothing else is checked: an unknown
+/// frame type is still followed by the size of its payload, and
+/// [`parse_frame`] is what refuses a malformed frame.
+pub fn frame_len<I: ParsableInput>(i: I) -> Result<u64, traits::Needed> {
+    let mut header = [0; FRAME_HEADER_SIZE];
+    let mut read = 0;
+    for (byte, value) in header.iter_mut().zip(i.iter_elements()) {
+        *byte = value;
+        read += 1;
+    }
+    let name = metadata::NAME.as_bytes();
+    let named = read.min(name.len());
+    if named > 0 && header[..named] == name[..named] {
+        if named < name.len() {
+            return Err(traits::Needed::new(name.len() - named));
+        }
+        return Ok(PROTOCOL_HEADER_SIZE as u64);
+    }
+    if read < FRAME_HEADER_SIZE {
+        return Err(traits::Needed::new(FRAME_HEADER_SIZE - read));
+    }
+    let [_, _, _, size @ ..] = header;
+    Ok(u64::from(u32::from_be_bytes(size)) + FRAME_OVERHEAD as u64)
+}
+
 /// Parse a full AMQP Frame (with contents)
 ///
 /// Malformed input is a `nom::Err::Failure`: only missing bytes give
@@ -180,6 +211,38 @@ mod test {
             parse_frame(&[8, 0, 1, 0, 0, 0, 0, 206][..]),
             Ok((&[][..], AMQPFrame::InvalidHeartbeat(1)))
         );
+    }
+
+    #[test]
+    fn frame_len_reads_the_frame_header() {
+        use traits::Needed;
+
+        // A body frame announcing 256 bytes of payload
+        let header = [3, 0, 1, 0, 0, 1, 0];
+        assert_eq!(frame_len(&header[..]), Ok(256 + FRAME_OVERHEAD as u64));
+        // What follows the header is not needed
+        assert_eq!(
+            frame_len(&[3, 0, 1, 0, 0, 1, 0, 42, 42][..]),
+            Ok(256 + FRAME_OVERHEAD as u64)
+        );
+        for missing in 1..=FRAME_HEADER_SIZE {
+            assert_eq!(
+                frame_len(&header[..FRAME_HEADER_SIZE - missing]),
+                Err(Needed::new(missing))
+            );
+        }
+        // The largest payload a frame can announce
+        assert_eq!(
+            frame_len(&[3, 0, 1, 255, 255, 255, 255][..]),
+            Ok(u64::from(u32::MAX) + 8)
+        );
+        // A protocol header has no size field, and is known by its name
+        assert_eq!(frame_len(&b"AMQP\0\0\x09\x01"[..]), Ok(8));
+        assert_eq!(frame_len(&b"AMQP"[..]), Ok(8));
+        assert_eq!(frame_len(&b"AM"[..]), Err(Needed::new(2)));
+        assert_eq!(frame_len(&[b'A', 0, 0, 0, 0, 1, 0][..]), Ok(264));
+        // An unknown frame type still announces its size
+        assert_eq!(frame_len(&[7, 0, 0, 0, 0, 0, 2][..]), Ok(10));
     }
 
     #[test]
