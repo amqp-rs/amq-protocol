@@ -4,6 +4,31 @@ use crate::{
     uri::AMQPUserInfo,
 };
 
+use std::{error, fmt};
+
+/// Why [Credentials::try_sasl_auth_string] cannot encode the credentials
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CredentialsError {
+    /// SASL PLAIN separates the username and the password with NUL, so
+    /// neither can contain one
+    NulInPlainCredentials,
+    /// The credentials do not fit the length prefixes of the mechanism's
+    /// encoding
+    TooLong,
+}
+
+impl fmt::Display for CredentialsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NulInPlainCredentials => "SASL PLAIN credentials must not contain NUL",
+            Self::TooLong => "credentials are too long for the SASL mechanism",
+        })
+    }
+}
+
+impl error::Error for CredentialsError {}
+
 /// Structure holding the username and password for authentication
 #[derive(Clone, PartialEq, Eq)]
 pub struct Credentials {
@@ -11,8 +36,8 @@ pub struct Credentials {
     password: LongString,
 }
 
-impl std::fmt::Debug for Credentials {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Credentials")
             .field("username", &self.username)
             .field("password", &Redacted)
@@ -40,6 +65,16 @@ impl Credentials {
     }
 
     /// Get the SASL authentication String for the given SASL mechanism
+    ///
+    /// The credentials are not checked: SASL PLAIN separates its fields with
+    /// NUL, so a username or a password containing NUL shifts the fields the
+    /// server reads. [Credentials::try_sasl_auth_string] refuses such
+    /// credentials.
+    ///
+    /// # Panics
+    ///
+    /// With AMQPLAIN, when the credentials do not fit the length prefixes of
+    /// its encoding, which count on 32 bits.
     #[must_use]
     pub fn sasl_auth_string(&self, mechanism: SASLMechanism) -> LongString {
         match mechanism {
@@ -54,6 +89,32 @@ impl Credentials {
             .concat()
             .into(),
             SASLMechanism::RabbitCrDemo => self.username.clone(),
+        }
+    }
+
+    /// Get the SASL authentication String for the given SASL mechanism, or
+    /// the reason why the credentials cannot be encoded for it
+    ///
+    /// Fails for SASL PLAIN when the username or the password contains NUL,
+    /// which would shift the fields the server reads, and for AMQPLAIN when
+    /// the credentials do not fit the length prefixes of its encoding. It
+    /// gives what [Credentials::sasl_auth_string] gives otherwise.
+    pub fn try_sasl_auth_string(
+        &self,
+        mechanism: SASLMechanism,
+    ) -> Result<LongString, CredentialsError> {
+        match mechanism {
+            SASLMechanism::AMQPlain => self.try_amqplain_auth_string(),
+            SASLMechanism::Plain
+                if self.username.as_bytes().contains(&0)
+                    || self.password.as_bytes().contains(&0) =>
+            {
+                Err(CredentialsError::NulInPlainCredentials)
+            }
+            SASLMechanism::Anonymous
+            | SASLMechanism::External
+            | SASLMechanism::Plain
+            | SASLMechanism::RabbitCrDemo => Ok(self.sasl_auth_string(mechanism)),
         }
     }
 
@@ -72,6 +133,11 @@ impl Credentials {
     }
 
     fn amqplain_auth_string(&self) -> LongString {
+        self.try_amqplain_auth_string()
+            .expect("failed to serialize AMQPLAIN auth string")
+    }
+
+    fn try_amqplain_auth_string(&self) -> Result<LongString, CredentialsError> {
         let mut table = FieldTable::default();
         table.insert("LOGIN".into(), AMQPValue::LongString(self.username.clone()));
         table.insert(
@@ -79,10 +145,10 @@ impl Credentials {
             AMQPValue::LongString(self.password.clone()),
         );
         let (buf, _) = gen_field_table(&table)(Vec::new().into())
-            .expect("failed to serialize AMQPLAIN auth string")
+            .map_err(|_| CredentialsError::TooLong)?
             .into_inner();
         // skip the FieldTable length prefix (4 bytes)
-        buf[4..].to_vec().into()
+        Ok(buf[4..].to_vec().into())
     }
 }
 
@@ -125,6 +191,83 @@ mod test {
         assert_eq!(
             credentials.rabbit_cr_demo_answer().as_bytes(),
             b"My password is p\xfe"
+        );
+    }
+
+    #[test]
+    fn try_sasl_auth_string_refuses_nul_in_plain_credentials() {
+        for (credentials, unchecked) in [
+            (
+                Credentials::new("us\0er".into(), "password".into()),
+                &b"\0us\0er\0password"[..],
+            ),
+            (
+                Credentials::new("user".into(), "pass\0word".into()),
+                &b"\0user\0pass\0word"[..],
+            ),
+        ] {
+            assert_eq!(
+                credentials.try_sasl_auth_string(SASLMechanism::Plain),
+                Err(CredentialsError::NulInPlainCredentials)
+            );
+            // sasl_auth_string does not check
+            assert_eq!(
+                credentials
+                    .sasl_auth_string(SASLMechanism::Plain)
+                    .as_bytes(),
+                unchecked
+            );
+            // The other mechanisms do not separate their fields with NUL
+            for mechanism in [
+                SASLMechanism::AMQPlain,
+                SASLMechanism::Anonymous,
+                SASLMechanism::External,
+                SASLMechanism::RabbitCrDemo,
+            ] {
+                assert_eq!(
+                    credentials.try_sasl_auth_string(mechanism),
+                    Ok(credentials.sasl_auth_string(mechanism)),
+                    "{mechanism}"
+                );
+            }
+        }
+        assert_eq!(
+            CredentialsError::NulInPlainCredentials.to_string(),
+            "SASL PLAIN credentials must not contain NUL"
+        );
+        assert_eq!(
+            CredentialsError::TooLong.to_string(),
+            "credentials are too long for the SASL mechanism"
+        );
+    }
+
+    #[test]
+    fn try_sasl_auth_string_gives_what_sasl_auth_string_gives() {
+        for credentials in [
+            Credentials::default(),
+            Credentials::new(vec![b'u', 0xff].into(), vec![b'p', 0xfe].into()),
+            Credentials::new("".into(), "".into()),
+        ] {
+            for mechanism in [
+                SASLMechanism::AMQPlain,
+                SASLMechanism::Anonymous,
+                SASLMechanism::External,
+                SASLMechanism::Plain,
+                SASLMechanism::RabbitCrDemo,
+            ] {
+                assert_eq!(
+                    credentials.try_sasl_auth_string(mechanism),
+                    Ok(credentials.sasl_auth_string(mechanism)),
+                    "{mechanism}"
+                );
+            }
+        }
+        assert_eq!(
+            Credentials::default()
+                .try_sasl_auth_string(SASLMechanism::Plain)
+                .unwrap()
+                .as_bytes(),
+            b"\0guest\0guest"
         );
     }
 

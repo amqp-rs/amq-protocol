@@ -145,3 +145,8 @@ containing NUL, a host containing NUL, a host or port followed by an unescaped
 backslash, or NUL in the credentials under SASL PLAIN, the default mechanism,
 which separates its fields with NUL. A zero `connection_timeout` means no
 timeout.
+
+`auth::Credentials` can be built from any username and password, so
+`Credentials::try_sasl_auth_string` applies the same rule when it encodes them
+for SASL PLAIN: it fails on a NUL, where `sasl_auth_string` encodes it as it
+is.
