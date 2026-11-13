@@ -184,7 +184,7 @@ impl std::error::Error for ShortStringError {}
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 pub struct ShortString(#[serde(deserialize_with = "short_string_value")] String);
 /// A String
-#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 pub struct LongString(Vec<u8>);
 /// An array of AMQPValue
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -300,6 +300,26 @@ where
 impl fmt::Display for LongString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         String::from_utf8_lossy(&self.0).fmt(f)
+    }
+}
+
+/// Shows the text when it is valid UTF-8, and a byte string literal otherwise
+impl fmt::Debug for LongString {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        struct EscapedBytes<'a>(&'a [u8]);
+
+        impl fmt::Debug for EscapedBytes<'_> {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                write!(f, "b\"{}\"", self.0.escape_ascii())
+            }
+        }
+
+        let mut tuple = f.debug_tuple("LongString");
+        match str::from_utf8(&self.0) {
+            Ok(s) => tuple.field(&s),
+            Err(_) => tuple.field(&EscapedBytes(&self.0)),
+        };
+        tuple.finish()
     }
 }
 
@@ -506,6 +526,27 @@ mod test {
         ] {
             assert_eq!(left, right);
         }
+    }
+
+    #[test]
+    fn long_string_debug_output() {
+        let debug = |bytes: &[u8]| format!("{:?}", LongString::from(bytes));
+        // Text is escaped the way a str is
+        assert_eq!(debug(b"guest"), r#"LongString("guest")"#);
+        assert_eq!(debug(b""), r#"LongString("")"#);
+        assert_eq!(
+            debug("café \"au lait\"\n\0".as_bytes()),
+            r#"LongString("café \"au lait\"\n\0")"#
+        );
+        // Anything else prints as a byte string literal
+        assert_eq!(
+            debug(b"\xff\xfe \"binary\"\n\0"),
+            r#"LongString(b"\xff\xfe \"binary\"\n\x00")"#
+        );
+        assert_eq!(
+            format!("{:#?}", LongString::from("guest")),
+            "LongString(\n    \"guest\",\n)"
+        );
     }
 
     #[test]

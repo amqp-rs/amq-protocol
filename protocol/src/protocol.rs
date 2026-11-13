@@ -145,6 +145,7 @@ mod test {
         let redacted = |method: &dyn fmt::Debug, field: &str| {
             let debug = format!("{method:?}");
             assert!(!debug.contains(&leaked));
+            assert!(!debug.contains("top-secret"));
             assert!(debug.contains(&format!("{field}: \"[REDACTED]\"")));
             debug
         };

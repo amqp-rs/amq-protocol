@@ -280,7 +280,9 @@ mod test {
             })),
         );
         assert!(!format!("{frame:?}").contains(&leaked));
+        assert!(!format!("{frame:?}").contains("top-secret"));
         assert!(!frame.to_string().contains(&leaked));
+        assert!(!frame.to_string().contains("top-secret"));
         assert!(format!("{frame:?}").contains("[REDACTED]"));
         assert_eq!(
             format!("{:?}", AMQPFrame::Body(1, b"top-secret".to_vec())),

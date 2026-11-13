@@ -135,6 +135,7 @@ mod test {
         let leaked = format!("{password:?}");
         let debug = format!("{:?}", Credentials::new("user".into(), password));
         assert!(!debug.contains(&leaked));
+        assert!(!debug.contains("top-secret"));
         assert!(debug.contains("password: \"[REDACTED]\""));
     }
 }
