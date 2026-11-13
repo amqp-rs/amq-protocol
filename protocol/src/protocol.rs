@@ -138,6 +138,40 @@ mod test {
     use super::*;
 
     #[test]
+    fn method_metadata_follows_the_spec() {
+        let publish = AMQPClass::Basic(basic::AMQPMethod::Publish(basic::Publish::default()));
+        assert!(publish.has_content());
+        assert!(!publish.is_synchronous());
+        assert!(publish.can_be_sent_by_client());
+        assert!(!publish.can_be_sent_by_server());
+        assert!(!publish.is_channel0_only());
+
+        let deliver = AMQPClass::Basic(basic::AMQPMethod::Deliver(basic::Deliver::default()));
+        assert!(deliver.has_content());
+        assert!(!deliver.can_be_sent_by_client());
+        assert!(deliver.can_be_sent_by_server());
+
+        let get = AMQPClass::Basic(basic::AMQPMethod::Get(basic::Get::default()));
+        assert!(get.is_synchronous());
+        assert!(!get.has_content());
+        let get_ok = AMQPClass::Basic(basic::AMQPMethod::GetOk(basic::GetOk::default()));
+        assert!(!get_ok.is_synchronous());
+        assert!(get_ok.has_content());
+
+        // Either peer may close a channel or the connection
+        let close = AMQPClass::Channel(channel::AMQPMethod::Close(channel::Close::default()));
+        assert!(close.is_synchronous());
+        assert!(close.can_be_sent_by_client());
+        assert!(close.can_be_sent_by_server());
+        assert!(!close.is_channel0_only());
+        let close =
+            AMQPClass::Connection(connection::AMQPMethod::Close(connection::Close::default()));
+        assert!(close.can_be_sent_by_client());
+        assert!(close.can_be_sent_by_server());
+        assert!(close.is_channel0_only());
+    }
+
+    #[test]
     fn authentication_methods_redact_debug_output() {
         let secret = LongString::from("top-secret");
         // How the secret would print if it leaked

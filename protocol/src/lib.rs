@@ -23,6 +23,10 @@
 //! incoming frame from its first bytes, and
 //! [`frame::AMQPFrame::serialized_len`] to measure a frame without a buffer.
 //!
+//! [`protocol::AMQPClass`] tells what the specification says of a method
+//! beyond its arguments: whether it is a synchronous request, whether content
+//! follows it, which peer may send it and whether it belongs to channel 0.
+//!
 //! # Feature flags
 //!
 //! ## Async runtime (pick at most one)

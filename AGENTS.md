@@ -51,6 +51,12 @@ Protocol code is generated at build time from the embedded RabbitMQ spec:
 4. **Build script:** `protocol/build.rs` writes the result to `OUT_DIR/protocol.rs`
 5. **Fallback:** `protocol/src/generated.rs` is a pre-generated copy checked into the repo; it is used when the `codegen` feature is disabled
 
+The protocol template emits the per-method facts of the spec data as `AMQPClass`
+accessors: `is_synchronous`, `has_content`, `can_be_sent_by_client` and
+`can_be_sent_by_server` from the `synchronous`, `content`, `c2s` and `s2c`
+fields of codegen's `AMQPMethod`, and `is_channel0_only`, which the template
+derives from the class being `connection`, as the spec data has no field for it.
+
 To update the checked-in fallback after changing the template or spec, run
 `./regen-code.sh` and commit `protocol/src/generated.rs`. The `codegen` feature
 regenerates Cargo's build output but does not refresh that fallback. The lint

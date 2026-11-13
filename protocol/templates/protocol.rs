@@ -166,6 +166,68 @@ impl AMQPClass {
             {{/each ~}}
         }
     }
+
+    /// Whether this method is a synchronous request, which a reply answers:
+    /// its `-ok` method, or `get-empty` for `basic.get` (Generated)
+    #[must_use]
+    pub fn is_synchronous(&self) -> bool {
+        match self {
+            {{#each protocol.classes as |class| ~}}
+            {{#each class.methods as |method| ~}}
+            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{method.synchronous}},
+            {{/each ~}}
+            {{/each ~}}
+        }
+    }
+
+    /// Whether a content header frame, then the body frames it announces,
+    /// follow this method (Generated)
+    #[must_use]
+    pub fn has_content(&self) -> bool {
+        match self {
+            {{#each protocol.classes as |class| ~}}
+            {{#each class.methods as |method| ~}}
+            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{method.content}},
+            {{/each ~}}
+            {{/each ~}}
+        }
+    }
+
+    /// Whether a client may send this method (Generated)
+    #[must_use]
+    pub fn can_be_sent_by_client(&self) -> bool {
+        match self {
+            {{#each protocol.classes as |class| ~}}
+            {{#each class.methods as |method| ~}}
+            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{method.c2s}},
+            {{/each ~}}
+            {{/each ~}}
+        }
+    }
+
+    /// Whether a server may send this method (Generated)
+    #[must_use]
+    pub fn can_be_sent_by_server(&self) -> bool {
+        match self {
+            {{#each protocol.classes as |class| ~}}
+            {{#each class.methods as |method| ~}}
+            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{method.s2c}},
+            {{/each ~}}
+            {{/each ~}}
+        }
+    }
+
+    /// Whether this method belongs to a class that is only valid on channel
+    /// 0, the methods of the other classes only being valid on another
+    /// channel (Generated)
+    #[must_use]
+    pub fn is_channel0_only(&self) -> bool {
+        match self {
+            {{#each protocol.classes as |class| ~}}
+            AMQPClass::{{camel class.name}}(_) => {{#if (eq class.name "connection")}}true{{else}}false{{/if}},
+            {{/each ~}}
+        }
+    }
 }
 
 {{#each protocol.classes as |class|}}
