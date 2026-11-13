@@ -46,6 +46,7 @@
 //! | `rustls-platform-verifier` *(default)* | Uses the platform trust store |
 //! | `rustls-native-certs` | Loads native root certificates |
 //! | `rustls-webpki-roots-certs` | Uses the webpki bundled root set |
+//! | `rustls-webpki-root-certs` | Alias of `rustls-webpki-roots-certs`: the name `lapin` and `tcp-stream` use |
 //!
 //! ## Rustls crypto provider (at least one must be enabled)
 //!

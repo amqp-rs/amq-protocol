@@ -30,6 +30,7 @@ rustls                    = ["rustls-platform-verifier", "rustls--aws_lc_rs"]
 rustls-platform-verifier  = ["rustls-common", "tcp-stream/rustls-platform-verifier"]
 rustls-native-certs       = ["rustls-common", "tcp-stream/rustls-native-certs"]
 rustls-webpki-roots-certs = ["rustls-common", "tcp-stream/rustls-webpki-roots-certs"]
+rustls-webpki-root-certs  = ["rustls-webpki-roots-certs"] # the name lapin and tcp-stream use
 rustls-common             = ["tcp-stream/rustls-futures"]
 vendored-openssl          = ["openssl", "tcp-stream/vendored-openssl"]
 

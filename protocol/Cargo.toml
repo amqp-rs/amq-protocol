@@ -34,6 +34,7 @@ rustls                    = ["amq-protocol-tcp/rustls"]
 rustls-platform-verifier  = ["amq-protocol-tcp/rustls-platform-verifier"]
 rustls-native-certs       = ["amq-protocol-tcp/rustls-native-certs"]
 rustls-webpki-roots-certs = ["amq-protocol-tcp/rustls-webpki-roots-certs"]
+rustls-webpki-root-certs  = ["rustls-webpki-roots-certs"] # the name lapin and tcp-stream use
 vendored-openssl          = ["amq-protocol-tcp/vendored-openssl"]
 verbose-errors            = ["amq-protocol-types/verbose-errors"]
 
