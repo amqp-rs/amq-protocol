@@ -15,29 +15,9 @@ permissions:
 
 jobs:
   build_and_test:
-    runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.rust == 'nightly' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        rust: [stable]
-        include:
-          # amq-protocol-tcp's amqps refusal without a TLS backend, which does
-          # not depend on the OS or the toolchain
-          - os: ubuntu-latest
-            rust: stable
-            test-runs: -p amq-protocol-tcp --no-default-features
-          - os: ubuntu-latest
-            rust: nightly
-          - os: ubuntu-latest
-            rust: beta
-          - os: ubuntu-latest
-            rust: msrv
-    steps:
-      - uses: amqp-rs/actions/checkout@main
-      - uses: amqp-rs/actions/windows-setup-tls-env@main
-      - uses: amqp-rs/actions/build@main
-        with:
-          rust: ${{ matrix.rust }}
-          test-runs: ${{ matrix.test-runs }}
+    uses: amqp-rs/actions/.github/workflows/reusable-build.yml@main
+    with:
+      setup: windows-setup-tls-env
+      # amq-protocol-tcp's amqps refusal without a TLS backend, which does
+      # not depend on the OS or the toolchain
+      linux-stable-test-runs: -p amq-protocol-tcp --no-default-features
