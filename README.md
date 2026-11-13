@@ -125,7 +125,8 @@ tolerates short strings containing NUL bytes and field tables with duplicate
 keys, keeping the last value; serialization rejects short strings containing
 NUL. In the same way, `parse_frame` hands frames breaking the channel rules to
 the caller, which can then report the violation, while `gen_frame` refuses to
-write them.
+write them: `AMQPFrame::validate` names the broken rule, and its error gives
+the reply code that AMQP 0-9-1 assigns to it.
 
 The `frame` module carries the frame geometry a client needs to respect the
 negotiated maximum frame size: `FRAME_OVERHEAD` (the 7-byte header and the end

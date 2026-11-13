@@ -74,7 +74,7 @@ pub enum AMQPFrame {
     /// Heartbeat frame (Channel 0 enforced as per specifications)
     Heartbeat,
     /// Heartbeat frame on a channel other than 0, which the specification
-    /// forbids (see [AMQPFrame::is_valid])
+    /// forbids (see [AMQPFrame::validate])
     InvalidHeartbeat(ChannelId),
 }
 
@@ -138,28 +138,121 @@ impl AMQPFrame {
         serialized_len(gen_frame(self))
     }
 
-    /// Whether the frame follows the channel rules: connection methods and
-    /// heartbeats only on channel 0, other methods and content frames never on
-    /// it, and content headers only for the basic class.
+    /// Check the channel rules: methods of the connection class and
+    /// heartbeats only on channel 0, other methods and content frames never
+    /// on it, and content headers only for the basic class.
     ///
-    /// [gen_frame] refuses frames that break them,
-    /// while [parse_frame](crate::frame::parse_frame) returns them so that the
-    /// caller can answer with `connection.close`.
+    /// The error tells which rule the frame breaks, and
+    /// [AMQPFrameError::hard_error] the reply code of the `connection.close`
+    /// that answers it. A content header on channel 0 is reported as such
+    /// whatever its class. [gen_frame] refuses frames
+    /// that break the rules, while [parse_frame](crate::frame::parse_frame)
+    /// returns them so that the caller can answer.
+    pub fn validate(&self) -> Result<(), AMQPFrameError> {
+        match self {
+            AMQPFrame::Method(channel, method) => match (*channel, method.is_channel0_only()) {
+                (0, false) => Err(AMQPFrameError::MethodOnChannel0),
+                (0, true) | (_, false) => Ok(()),
+                (channel, true) => Err(AMQPFrameError::ConnectionMethodOnChannel(channel)),
+            },
+            AMQPFrame::Header(0, _) => Err(AMQPFrameError::ContentHeaderOnChannel0),
+            AMQPFrame::Header(_, header) if header.class_id != basic::CLASS_ID => {
+                Err(AMQPFrameError::ContentHeaderClass(header.class_id))
+            }
+            AMQPFrame::Body(0, _) => Err(AMQPFrameError::ContentBodyOnChannel0),
+            AMQPFrame::InvalidHeartbeat(channel) if *channel != 0 => {
+                Err(AMQPFrameError::HeartbeatOnChannel(*channel))
+            }
+            AMQPFrame::Header(..)
+            | AMQPFrame::Body(..)
+            | AMQPFrame::Heartbeat
+            | AMQPFrame::InvalidHeartbeat(_)
+            | AMQPFrame::ProtocolHeader(_) => Ok(()),
+        }
+    }
+
+    /// Whether the frame follows the channel rules, which
+    /// [validate](Self::validate) details
     #[must_use]
     pub fn is_valid(&self) -> bool {
+        self.validate().is_ok()
+    }
+}
+
+/// The channel rule a frame breaks, as [AMQPFrame::validate] reports it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AMQPFrameError {
+    /// A method of the connection class on a channel other than 0, which is
+    /// the one given
+    ConnectionMethodOnChannel(ChannelId),
+    /// A method of another class than connection on channel 0
+    MethodOnChannel0,
+    /// A content header frame on channel 0
+    ContentHeaderOnChannel0,
+    /// A content header frame for another class than basic, the only one
+    /// whose methods carry content, with the id of that class
+    ContentHeaderClass(Identifier),
+    /// A content body frame on channel 0
+    ContentBodyOnChannel0,
+    /// A heartbeat frame on a channel other than 0, which is the one given
+    HeartbeatOnChannel(ChannelId),
+}
+
+impl AMQPFrameError {
+    /// The error whose id is the reply code of the `connection.close` that
+    /// answers the frame, as AMQP 0-9-1 assigns it
+    ///
+    /// | Frame | Reply code | Specification |
+    /// |-------|------------|---------------|
+    /// | Connection method off channel 0 | 503 command-invalid | 4.2.3 |
+    /// | Other method on channel 0 | 504 channel-error | The definition of channel-error |
+    /// | Content header or body on channel 0 | 504 channel-error | 4.2.6.1 |
+    /// | Content header for another class than basic | 501 frame-error | 4.2.6.1 |
+    /// | Heartbeat off channel 0 | 501 frame-error | 4.2.7 |
+    ///
+    /// The specification names no code for a method of another class on
+    /// channel 0: channel-error is how it describes working with a channel
+    /// that was not correctly opened, and what RabbitMQ answers. It asks for
+    /// 501 when the class of a content header is not that of the method the
+    /// content follows, which is always the case for another class than
+    /// basic, the only one whose methods carry content. It names two codes
+    /// for a heartbeat off channel 0: 501 where it defines heartbeat frames,
+    /// which this follows, and 503 in the rule of 4.2.3 that also covers
+    /// connection methods. RabbitMQ answers 505 (unexpected-frame) to such a
+    /// heartbeat and to content frames on channel 0.
+    #[must_use]
+    pub fn hard_error(&self) -> AMQPHardError {
         match self {
-            AMQPFrame::Method(channel, method) => {
-                matches!(method, AMQPClass::Connection(_)) == (*channel == 0)
-            }
-            AMQPFrame::Header(channel, header) => {
-                *channel != 0 && header.class_id == basic::CLASS_ID
-            }
-            AMQPFrame::Body(channel, _) => *channel != 0,
-            AMQPFrame::InvalidHeartbeat(channel) => *channel == 0,
-            AMQPFrame::ProtocolHeader(_) | AMQPFrame::Heartbeat => true,
+            Self::ConnectionMethodOnChannel(_) => AMQPHardError::COMMANDINVALID,
+            Self::MethodOnChannel0
+            | Self::ContentHeaderOnChannel0
+            | Self::ContentBodyOnChannel0 => AMQPHardError::CHANNELERROR,
+            Self::ContentHeaderClass(_) | Self::HeartbeatOnChannel(_) => AMQPHardError::FRAMEERROR,
         }
     }
 }
+
+impl fmt::Display for AMQPFrameError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ConnectionMethodOnChannel(channel) => {
+                write!(f, "connection method on channel {channel}")
+            }
+            Self::MethodOnChannel0 => f.write_str("non-connection method on channel 0"),
+            Self::ContentHeaderOnChannel0 => f.write_str("content header frame on channel 0"),
+            Self::ContentHeaderClass(class_id) => {
+                write!(f, "content header frame for class {class_id}")
+            }
+            Self::ContentBodyOnChannel0 => f.write_str("content body frame on channel 0"),
+            Self::HeartbeatOnChannel(channel) => {
+                write!(f, "heartbeat frame on channel {channel}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for AMQPFrameError {}
 
 impl fmt::Display for AMQPFrame {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

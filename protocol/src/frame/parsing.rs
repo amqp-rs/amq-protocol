@@ -91,7 +91,7 @@ pub fn frame_len<I: ParsableInput>(i: I) -> Result<u64, traits::Needed> {
 ///
 /// Malformed input is a `nom::Err::Failure`: only missing bytes give
 /// `nom::Err::Incomplete`. Frames that break the channel rules still parse:
-/// [`AMQPFrame::is_valid`] tells them apart.
+/// [`AMQPFrame::validate`] tells which rule they break.
 pub fn parse_frame<I: ParsableInput>(i: I) -> ParserResult<I, AMQPFrame> {
     context(
         "parse_frame",
@@ -189,6 +189,7 @@ pub fn parse_content_header<I: ParsableInput>(i: I) -> ParserResult<I, AMQPConte
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::types::{ChannelId, Identifier};
 
     #[test]
     fn test_protocol_header() {
@@ -319,6 +320,157 @@ mod test {
                 )
             ))
         ));
+    }
+
+    #[test]
+    fn validate_names_the_broken_channel_rule_and_its_reply_code() {
+        let open = AMQPClass::Connection(connection::AMQPMethod::Open(connection::Open::default()));
+        let declare = AMQPClass::Queue(queue::AMQPMethod::Declare(queue::Declare::default()));
+        let header = |class_id| AMQPContentHeader {
+            class_id,
+            body_size: 0,
+            properties: basic::AMQPProperties::default(),
+        };
+        let body = b"payload".to_vec();
+        for frame in [
+            AMQPFrame::ProtocolHeader(ProtocolVersion::amqp_0_9_1()),
+            AMQPFrame::Method(0, open.clone()),
+            AMQPFrame::Method(1, declare.clone()),
+            AMQPFrame::Header(1, header(basic::CLASS_ID)),
+            AMQPFrame::Body(1, body.clone()),
+            AMQPFrame::Heartbeat,
+            AMQPFrame::InvalidHeartbeat(0),
+        ] {
+            assert_eq!(frame.validate(), Ok(()), "{frame}");
+            assert!(frame.is_valid(), "{frame}");
+        }
+        for (frame, error, reply_code, text) in [
+            (
+                AMQPFrame::Method(5, open),
+                AMQPFrameError::ConnectionMethodOnChannel(5),
+                503,
+                "connection method on channel 5",
+            ),
+            (
+                AMQPFrame::Method(0, declare),
+                AMQPFrameError::MethodOnChannel0,
+                504,
+                "non-connection method on channel 0",
+            ),
+            (
+                AMQPFrame::Header(0, header(basic::CLASS_ID)),
+                AMQPFrameError::ContentHeaderOnChannel0,
+                504,
+                "content header frame on channel 0",
+            ),
+            // The channel comes first when a header breaks both of its rules
+            (
+                AMQPFrame::Header(0, header(queue::CLASS_ID)),
+                AMQPFrameError::ContentHeaderOnChannel0,
+                504,
+                "content header frame on channel 0",
+            ),
+            (
+                AMQPFrame::Header(1, header(queue::CLASS_ID)),
+                AMQPFrameError::ContentHeaderClass(queue::CLASS_ID),
+                501,
+                "content header frame for class 50",
+            ),
+            (
+                AMQPFrame::Body(0, body),
+                AMQPFrameError::ContentBodyOnChannel0,
+                504,
+                "content body frame on channel 0",
+            ),
+            (
+                AMQPFrame::InvalidHeartbeat(5),
+                AMQPFrameError::HeartbeatOnChannel(5),
+                501,
+                "heartbeat frame on channel 5",
+            ),
+        ] {
+            assert_eq!(frame.validate(), Err(error), "{frame}");
+            assert!(!frame.is_valid(), "{frame}");
+            assert_eq!(error.hard_error().get_id(), reply_code, "{frame}");
+            assert_eq!(error.to_string(), text);
+        }
+    }
+
+    #[test]
+    fn validate_and_is_valid_follow_the_channel_rules_for_every_kind_of_frame() {
+        // The channel rules, stated on their own
+        let follows_the_rules = |frame: &AMQPFrame| match frame {
+            AMQPFrame::Method(channel, method) => {
+                matches!(method, AMQPClass::Connection(_)) == (*channel == 0)
+            }
+            AMQPFrame::Header(channel, header) => {
+                *channel != 0 && header.class_id == basic::CLASS_ID
+            }
+            AMQPFrame::Body(channel, _) => *channel != 0,
+            AMQPFrame::InvalidHeartbeat(channel) => *channel == 0,
+            AMQPFrame::ProtocolHeader(_) | AMQPFrame::Heartbeat => true,
+        };
+        // Methods of every class
+        let methods = [
+            AMQPClass::Connection(connection::AMQPMethod::Open(connection::Open::default())),
+            AMQPClass::Connection(connection::AMQPMethod::Close(connection::Close::default())),
+            AMQPClass::Channel(channel::AMQPMethod::Open(channel::Open::default())),
+            AMQPClass::Access(access::AMQPMethod::Request(access::Request::default())),
+            AMQPClass::Exchange(exchange::AMQPMethod::Declare(exchange::Declare::default())),
+            AMQPClass::Queue(queue::AMQPMethod::Declare(queue::Declare::default())),
+            AMQPClass::Basic(basic::AMQPMethod::Publish(basic::Publish::default())),
+            AMQPClass::Tx(tx::AMQPMethod::Select(tx::Select::default())),
+            AMQPClass::Confirm(confirm::AMQPMethod::Select(confirm::Select::default())),
+        ];
+        let class_ids = [
+            0,
+            connection::CLASS_ID,
+            channel::CLASS_ID,
+            queue::CLASS_ID,
+            basic::CLASS_ID - 1,
+            basic::CLASS_ID,
+            basic::CLASS_ID + 1,
+            Identifier::MAX,
+        ];
+        let mut frames = vec![
+            AMQPFrame::ProtocolHeader(ProtocolVersion::amqp_0_9_1()),
+            AMQPFrame::Heartbeat,
+        ];
+        for channel in [0, 1, 5, ChannelId::MAX] {
+            frames.extend(
+                methods
+                    .iter()
+                    .map(|method| AMQPFrame::Method(channel, method.clone())),
+            );
+            frames.extend(class_ids.iter().map(|&class_id| {
+                AMQPFrame::Header(
+                    channel,
+                    AMQPContentHeader {
+                        class_id,
+                        body_size: 0,
+                        properties: basic::AMQPProperties::default(),
+                    },
+                )
+            }));
+            frames.push(AMQPFrame::Body(channel, Vec::new()));
+            frames.push(AMQPFrame::Body(channel, b"payload".to_vec()));
+            frames.push(AMQPFrame::InvalidHeartbeat(channel));
+        }
+        assert_eq!(frames.len(), 2 + 4 * (methods.len() + class_ids.len() + 3));
+        for frame in frames {
+            let expected = follows_the_rules(&frame);
+            assert_eq!(frame.validate().is_ok(), expected, "{frame:?}");
+            assert_eq!(frame.is_valid(), expected, "{frame:?}");
+            // Serialization refuses the frames that break the rules, and no other
+            assert_eq!(
+                matches!(
+                    frame.serialized_len(),
+                    Err(GenError::CustomError(INVALID_FRAME))
+                ),
+                !expected,
+                "{frame:?}"
+            );
+        }
     }
 
     #[test]

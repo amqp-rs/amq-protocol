@@ -8,7 +8,7 @@ use std::io::{self, Write};
 
 /// Serialize a frame in the given buffer
 ///
-/// Frames that break the channel rules (see [`AMQPFrame::is_valid`]) are
+/// Frames that break the channel rules (see [`AMQPFrame::validate`]) are
 /// refused with `GenError::CustomError(INVALID_FRAME)`. Method arguments,
 /// content properties and bodies fail with the codes of the serializers in
 /// [`crate::types::generation`].
@@ -22,7 +22,7 @@ pub fn gen_frame<'a, W: Write + BackToTheBuffer + 'a>(
         }
         match frame {
             AMQPFrame::ProtocolHeader(version) => gen_protocol_header(*version)(x),
-            // is_valid only lets heartbeats through on channel 0
+            // validate only lets heartbeats through on channel 0
             AMQPFrame::Heartbeat | AMQPFrame::InvalidHeartbeat(_) => gen_heartbeat_frame()(x),
             AMQPFrame::Method(channel_id, method) => gen_method_frame(*channel_id, method)(x),
             AMQPFrame::Header(channel_id, header) => gen_content_header_frame(

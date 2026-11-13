@@ -15,8 +15,9 @@
 //!
 //! [`frame::parse_frame`] returns frames that break the channel rules, so that
 //! the caller can answer them with `connection.close`, and
-//! [`frame::gen_frame`] refuses to write them; [`frame::AMQPFrame::is_valid`]
-//! tells them apart.
+//! [`frame::gen_frame`] refuses to write them;
+//! [`frame::AMQPFrame::validate`] tells which rule a frame breaks, and the
+//! reply code the specification assigns to it.
 //!
 //! The [`frame`] module also knows the geometry of frames:
 //! [`frame::FRAME_OVERHEAD`], [`frame::frame_len`] for the length of an

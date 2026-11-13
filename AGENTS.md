@@ -87,9 +87,14 @@ relays unvalidated from other clients (NUL bytes in short strings, duplicate
 table keys with the last value winning, unused property bits); serialization
 rejects short strings containing NUL. Likewise, frame parsing returns frames
 that break the channel rules so that the caller can answer with
-`connection.close`, while frame serialization rejects them. The generated
-method structs derive `Default`; spec defaults are deferred to the next
-breaking release.
+`connection.close`, while frame serialization rejects them
+(`AMQPFrame::validate` returns the broken rule as an `AMQPFrameError`, whose
+`hard_error` is the reply code of the specification: 503 for a connection
+method off channel 0, 504 for anything else than connection methods and
+heartbeats on channel 0, 501 for a heartbeat off channel 0 and for a content
+header of another class than basic; `is_valid` is `validate().is_ok()`). The
+generated method structs derive `Default`; spec defaults are deferred to the
+next breaking release.
 
 When adding dependencies to `amq-protocol-tcp`, verify they work across all supported runtimes and TLS combinations.
 
