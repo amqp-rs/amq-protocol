@@ -238,6 +238,20 @@ impl ShortString {
         }
         Ok(Self(s))
     }
+
+    /// Construct a [ShortString] from as much of `text` as fits: a text over
+    /// [MAX_SHORT_STRING_LENGTH] bytes is cut at the last char boundary
+    /// within them, so that no character is split
+    ///
+    /// This is for texts meant to be read, such as the reply text of a close
+    /// method; a name that is cut is another name. NUL is kept, so the result
+    /// is not necessarily one that can be sent.
+    #[must_use]
+    pub fn truncated(text: impl Into<String>) -> Self {
+        let mut text = text.into();
+        text.truncate(text.floor_char_boundary(MAX_SHORT_STRING_LENGTH));
+        Self(text)
+    }
 }
 
 /// Deserialize a [ShortString]'s inner string within [MAX_SHORT_STRING_LENGTH]
@@ -589,6 +603,38 @@ mod test {
             ShortString::try_new("a".repeat(256)),
             Err(ShortStringError(256))
         );
+    }
+
+    #[test]
+    fn truncated_short_string_is_cut_at_a_char_boundary() {
+        // A text that fits is kept whole
+        assert_eq!(ShortString::truncated("").as_str(), "");
+        assert_eq!(ShortString::truncated("café").as_str(), "café");
+        let fits = format!("{}é", "a".repeat(253));
+        assert_eq!(fits.len(), MAX_SHORT_STRING_LENGTH);
+        assert_eq!(ShortString::truncated(fits.clone()).as_str(), fits);
+
+        let ascii = "a".repeat(300);
+        assert_eq!(
+            ShortString::truncated(ascii.clone()).as_str(),
+            &ascii[..255]
+        );
+        // A character that crosses the limit is left out as a whole
+        for (prefix, last) in [(254, "é"), (253, "€"), (254, "€"), (252, "😀"), (254, "😀")]
+        {
+            let text = format!("{}{last}tail", "a".repeat(prefix));
+            assert_eq!(
+                ShortString::truncated(text).as_str(),
+                "a".repeat(prefix),
+                "{prefix} bytes then {last}"
+            );
+        }
+        assert_eq!(
+            ShortString::truncated("é".repeat(128)).as_str(),
+            "é".repeat(127)
+        );
+        // NUL is not what is cut
+        assert_eq!(ShortString::truncated("a\0b").as_str(), "a\0b");
     }
 
     #[test]

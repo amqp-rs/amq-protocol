@@ -128,6 +128,10 @@ the caller, which can then report the violation, while `gen_frame` refuses to
 write them: `AMQPFrame::validate` names the broken rule, and its error gives
 the reply code that AMQP 0-9-1 assigns to it.
 
+A short string holds at most 255 bytes. `ShortString::truncated` builds one
+from a longer text by cutting it at a char boundary, for texts meant to be
+read, such as a reply text.
+
 The `frame` module carries the frame geometry a client needs to respect the
 negotiated maximum frame size: `FRAME_OVERHEAD` (the 7-byte header and the end
 octet), `frame_len` to learn the length of an incoming frame from its first 7
