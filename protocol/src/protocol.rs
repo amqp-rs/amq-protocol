@@ -63,6 +63,18 @@ impl TryFrom<channel::Close> for AMQPError {
     type Error = String;
 
     fn try_from(method: channel::Close) -> Result<Self, Self::Error> {
+        Self::try_from(&method)
+    }
+}
+
+/// The error a `channel.close` reports, leaving the method to the caller
+///
+/// Fails with a description of the method when its reply code is not that of
+/// an error, as for a normal close (200).
+impl TryFrom<&channel::Close> for AMQPError {
+    type Error = String;
+
+    fn try_from(method: &channel::Close) -> Result<Self, Self::Error> {
         Self::from_id(method.reply_code, method.reply_text.clone())
             .ok_or_else(|| format!("Couldn't convert method to error: {method:?}"))
     }
@@ -72,6 +84,18 @@ impl TryFrom<connection::Close> for AMQPError {
     type Error = String;
 
     fn try_from(method: connection::Close) -> Result<Self, Self::Error> {
+        Self::try_from(&method)
+    }
+}
+
+/// The error a `connection.close` reports, leaving the method to the caller
+///
+/// Fails with a description of the method when its reply code is not that of
+/// an error, as for a normal close (200).
+impl TryFrom<&connection::Close> for AMQPError {
+    type Error = String;
+
+    fn try_from(method: &connection::Close) -> Result<Self, Self::Error> {
         Self::from_id(method.reply_code, method.reply_text.clone())
             .ok_or_else(|| format!("Couldn't convert method to error: {method:?}"))
     }
@@ -169,6 +193,54 @@ mod test {
         assert!(close.can_be_sent_by_client());
         assert!(close.can_be_sent_by_server());
         assert!(close.is_channel0_only());
+    }
+
+    #[test]
+    fn close_methods_convert_to_their_error_by_reference() {
+        let close = channel::Close {
+            reply_code: 404,
+            reply_text: "NOT_FOUND - no queue 'missing'".into(),
+            class_id: queue::CLASS_ID,
+            method_id: 10,
+        };
+        let error = AMQPError::try_from(&close).unwrap();
+        assert_eq!(error.kind(), &AMQPErrorKind::Soft(AMQPSoftError::NOTFOUND));
+        assert_eq!(error.get_message(), &close.reply_text);
+        assert_eq!(AMQPError::try_from(close.clone()), Ok(error));
+
+        let close = connection::Close {
+            reply_code: 320,
+            reply_text: "CONNECTION_FORCED - broker forced connection closure".into(),
+            class_id: 0,
+            method_id: 0,
+        };
+        let error = AMQPError::try_from(&close).unwrap();
+        assert_eq!(
+            error.kind(),
+            &AMQPErrorKind::Hard(AMQPHardError::CONNECTIONFORCED)
+        );
+        assert_eq!(error.get_message(), &close.reply_text);
+        assert_eq!(AMQPError::try_from(close.clone()), Ok(error));
+
+        // A normal close is not an error, by reference or by value
+        let close = channel::Close {
+            reply_code: constants::REPLY_SUCCESS,
+            reply_text: "OK".into(),
+            class_id: 0,
+            method_id: 0,
+        };
+        let refusal = AMQPError::try_from(&close).unwrap_err();
+        assert!(refusal.contains("reply_code: 200"), "{refusal}");
+        assert_eq!(AMQPError::try_from(close.clone()), Err(refusal));
+        let close = connection::Close {
+            reply_code: constants::REPLY_SUCCESS,
+            reply_text: "OK".into(),
+            class_id: 0,
+            method_id: 0,
+        };
+        let refusal = AMQPError::try_from(&close).unwrap_err();
+        assert!(refusal.contains("reply_code: 200"), "{refusal}");
+        assert_eq!(AMQPError::try_from(close.clone()), Err(refusal));
     }
 
     #[test]
