@@ -130,7 +130,9 @@ the reply code that AMQP 0-9-1 assigns to it.
 
 A short string holds at most 255 bytes. `ShortString::truncated` builds one
 from a longer text by cutting it at a char boundary, for texts meant to be
-read, such as a reply text.
+read, such as a reply text. `check_sendable_short_string` tells whether a
+short string can be sent, with the error serializing it would give: too long,
+which is also what a `ShortStringError` converts into, or containing NUL.
 
 The `frame` module carries the frame geometry a client needs to respect the
 negotiated maximum frame size: `FRAME_OVERHEAD` (the 7-byte header and the end

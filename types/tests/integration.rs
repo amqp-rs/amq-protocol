@@ -75,6 +75,22 @@ fn invalid_short_strings_are_rejected() {
     assert!(is_sendable_short_string(&"a".repeat(255)));
     assert!(!is_sendable_short_string(&"a".repeat(256)));
     assert!(!is_sendable_short_string("a\0b"));
+    // The check that tells why gives the error of the serializer
+    assert!(check_sendable_short_string(&"a".repeat(255)).is_ok());
+    assert!(matches!(
+        check_sendable_short_string(&"a".repeat(256)),
+        Err(GenError::CustomError(generation::INVALID_LENGTH))
+    ));
+    assert!(matches!(
+        check_sendable_short_string("a\0b"),
+        Err(GenError::CustomError(generation::INVALID_VALUE))
+    ));
+    // As does the refusal to construct a short string that is too long
+    let too_long = ShortString::try_new("a".repeat(256)).unwrap_err();
+    assert!(matches!(
+        GenError::from(too_long),
+        GenError::CustomError(generation::INVALID_LENGTH)
+    ));
     assert!(
         AMQPValue::try_from(&serde_json::json!("a".repeat(256)), AMQPType::ShortString).is_none()
     );

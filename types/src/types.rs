@@ -1,4 +1,7 @@
-use crate::value::AMQPValue;
+use crate::{
+    generation::{GenError, INVALID_LENGTH},
+    value::AMQPValue,
+};
 
 use std::{
     borrow,
@@ -158,7 +161,16 @@ pub const MAX_SHORT_STRING_LENGTH: usize = ShortShortUInt::MAX as usize;
 /// refuses it.
 #[must_use]
 pub fn is_sendable_short_string(s: &str) -> bool {
-    crate::generation::short_string_len(s).is_ok()
+    check_sendable_short_string(s).is_ok()
+}
+
+/// Check that a short string can be sent, as [is_sendable_short_string] does,
+/// and tell why when it cannot: the error is the one
+/// [gen_short_string](crate::generation::gen_short_string) fails with,
+/// [INVALID_LENGTH] over [MAX_SHORT_STRING_LENGTH] bytes and
+/// [INVALID_VALUE](crate::generation::INVALID_VALUE) for NUL.
+pub fn check_sendable_short_string(s: &str) -> Result<(), GenError> {
+    crate::generation::short_string_len(s).map(|_| ())
 }
 
 /// Maximum number of nested field tables and arrays accepted by the codec.
@@ -179,6 +191,14 @@ impl fmt::Display for ShortStringError {
 }
 
 impl std::error::Error for ShortStringError {}
+
+/// The error [gen_short_string](crate::generation::gen_short_string) fails
+/// with for a string of that length: [INVALID_LENGTH]
+impl From<ShortStringError> for GenError {
+    fn from(_: ShortStringError) -> Self {
+        Self::CustomError(INVALID_LENGTH)
+    }
+}
 
 /// A String (deprecated)
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
