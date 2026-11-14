@@ -34,6 +34,11 @@
 //! [`protocol::queue::CLASS_ID`], and `METHOD_ID` on each method, such as
 //! [`protocol::queue::Declare::METHOD_ID`].
 //!
+//! [`protocol::connection::Tune::negotiate`] is the rule that answers
+//! `connection.tune`: it gives the [`protocol::connection::TuneOk`] to send
+//! from the one that holds what the client wishes, and never more than the
+//! server offers.
+//!
 //! # Feature flags
 //!
 //! ## Async runtime (pick at most one)

@@ -145,6 +145,17 @@ id that precedes the method along with the frame's own bytes. The serializer
 of a class, such as `queue::gen_queue`, writes the class id itself and is not
 one to pass there.
 
+`connection::Tune::negotiate` answers the server's `connection.tune`: given
+what the client wishes for the maximum number of channels, the maximum frame
+size and the heartbeat, as a `connection::TuneOk` whose fields name them, it
+returns the `connection.tune-ok` to send. For each value, 0 is the absence of
+a limit and the answer is the lower of the limits there are. A frame size
+wished below `FRAME_MIN_SIZE` is raised to it, but the answer never exceeds
+what the server offers: a server offering less gets its offer back.
+`FRAME_MIN_SIZE` is 8192, the value of RabbitMQ's specification file, where
+AMQP 0-9-1 says 4096. A client that only wants to bound the frames it accepts
+passes that bound as its wish.
+
 `AMQPUri` implements the RabbitMQ URI spec with one leniency: an unescaped `/`
 in the virtual host is kept, so `amqp://host/a/b` connects to the `a/b` virtual
 host. The virtual host is read verbatim (`..` stays `..`), explicit empty
