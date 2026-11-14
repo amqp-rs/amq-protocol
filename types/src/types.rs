@@ -217,6 +217,19 @@ impl ShortString {
         self.0.as_str()
     }
 
+    /// Get the length of the short string in bytes, which is what
+    /// [MAX_SHORT_STRING_LENGTH] bounds
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Check whether the short string is empty
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// Fallibly construct a [ShortString], returning an error if the string exceeds [MAX_SHORT_STRING_LENGTH] bytes
     pub fn try_new(s: impl Into<String>) -> Result<Self, ShortStringError> {
         let s = s.into();
@@ -551,6 +564,20 @@ mod test {
         assert_eq!(
             format!("{:#?}", LongString::from("guest")),
             "LongString(\n    \"guest\",\n)"
+        );
+    }
+
+    #[test]
+    fn short_string_len_counts_bytes() {
+        let empty = ShortString::default();
+        assert_eq!(empty.len(), 0);
+        assert!(empty.is_empty());
+        let text = ShortString::from("café");
+        assert_eq!(text.len(), 5);
+        assert!(!text.is_empty());
+        assert_eq!(
+            ShortString::from("a".repeat(255)).len(),
+            MAX_SHORT_STRING_LENGTH
         );
     }
 
