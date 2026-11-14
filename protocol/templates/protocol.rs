@@ -161,7 +161,7 @@ impl AMQPClass {
         match self {
             {{#each protocol.classes as |class| ~}}
             {{#each class.methods as |method| ~}}
-            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{method.id}},
+            AMQPClass::{{camel class.name}}({{snake class.name}}::AMQPMethod::{{camel method.name}}(_)) => {{snake class.name}}::{{camel method.name}}::METHOD_ID,
             {{/each ~}}
             {{/each ~}}
         }
@@ -242,7 +242,7 @@ pub mod {{snake class.name}} {
     pub fn parse_{{snake class.name false}}<I: ParsableInput>(i: I) -> ParserResult<I, AMQPMethod> {
         context("parse_{{snake class.name false}}", map_opt(flat_map(parse_id, |id| move |i| match id {
             {{#each class.methods as |method| ~}}
-            {{method.id}} => context("parse_{{snake method.name false}}", map(map(parse_{{snake method.name false}}, AMQPMethod::{{camel method.name}}), Some)).parse(i),
+            {{camel method.name}}::METHOD_ID => context("parse_{{snake method.name false}}", map(map(parse_{{snake method.name false}}, AMQPMethod::{{camel method.name}}), Some)).parse(i),
             {{/each ~}}
             _ => Ok((i, None)),
         }), std::convert::identity)).parse(i)
@@ -320,6 +320,9 @@ pub mod {{snake class.name}} {
     {{/if}}
 
     impl {{camel method.name}} {
+        /// The AMQP method id of {{method.name}} (Generated)
+        pub const METHOD_ID: Identifier = {{method.id}};
+
         /// Get the AMQP class id for {{method.name}} (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -329,7 +332,7 @@ pub mod {{snake class.name}} {
         /// Get the AMQP method id for {{method.name}} (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            {{method.id}}
+            Self::METHOD_ID
         }
     }
 
@@ -377,7 +380,7 @@ pub mod {{snake class.name}} {
             {{/each ~}}
             {{/unless ~}}
             {{/each_argument ~}}
-            input = gen_id({{method.id}})(input)?;
+            input = gen_id({{camel method.name}}::METHOD_ID)(input)?;
             {{#each_argument method.arguments as |argument| ~}}
             {{#if @argument_is_value ~}}
             {{#if argument.force_default ~}}

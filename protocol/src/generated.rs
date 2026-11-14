@@ -307,72 +307,94 @@ impl AMQPClass {
     #[must_use]
     pub fn get_amqp_method_id(&self) -> Identifier {
         match self {
-            AMQPClass::Basic(basic::AMQPMethod::Qos(_)) => 10,
-            AMQPClass::Basic(basic::AMQPMethod::QosOk(_)) => 11,
-            AMQPClass::Basic(basic::AMQPMethod::Consume(_)) => 20,
-            AMQPClass::Basic(basic::AMQPMethod::ConsumeOk(_)) => 21,
-            AMQPClass::Basic(basic::AMQPMethod::Cancel(_)) => 30,
-            AMQPClass::Basic(basic::AMQPMethod::CancelOk(_)) => 31,
-            AMQPClass::Basic(basic::AMQPMethod::Publish(_)) => 40,
-            AMQPClass::Basic(basic::AMQPMethod::Return(_)) => 50,
-            AMQPClass::Basic(basic::AMQPMethod::Deliver(_)) => 60,
-            AMQPClass::Basic(basic::AMQPMethod::Get(_)) => 70,
-            AMQPClass::Basic(basic::AMQPMethod::GetOk(_)) => 71,
-            AMQPClass::Basic(basic::AMQPMethod::GetEmpty(_)) => 72,
-            AMQPClass::Basic(basic::AMQPMethod::Ack(_)) => 80,
-            AMQPClass::Basic(basic::AMQPMethod::Reject(_)) => 90,
-            AMQPClass::Basic(basic::AMQPMethod::RecoverAsync(_)) => 100,
-            AMQPClass::Basic(basic::AMQPMethod::Recover(_)) => 110,
-            AMQPClass::Basic(basic::AMQPMethod::RecoverOk(_)) => 111,
-            AMQPClass::Basic(basic::AMQPMethod::Nack(_)) => 120,
-            AMQPClass::Connection(connection::AMQPMethod::Start(_)) => 10,
-            AMQPClass::Connection(connection::AMQPMethod::StartOk(_)) => 11,
-            AMQPClass::Connection(connection::AMQPMethod::Secure(_)) => 20,
-            AMQPClass::Connection(connection::AMQPMethod::SecureOk(_)) => 21,
-            AMQPClass::Connection(connection::AMQPMethod::Tune(_)) => 30,
-            AMQPClass::Connection(connection::AMQPMethod::TuneOk(_)) => 31,
-            AMQPClass::Connection(connection::AMQPMethod::Open(_)) => 40,
-            AMQPClass::Connection(connection::AMQPMethod::OpenOk(_)) => 41,
-            AMQPClass::Connection(connection::AMQPMethod::Close(_)) => 50,
-            AMQPClass::Connection(connection::AMQPMethod::CloseOk(_)) => 51,
-            AMQPClass::Connection(connection::AMQPMethod::Blocked(_)) => 60,
-            AMQPClass::Connection(connection::AMQPMethod::Unblocked(_)) => 61,
-            AMQPClass::Connection(connection::AMQPMethod::UpdateSecret(_)) => 70,
-            AMQPClass::Connection(connection::AMQPMethod::UpdateSecretOk(_)) => 71,
-            AMQPClass::Channel(channel::AMQPMethod::Open(_)) => 10,
-            AMQPClass::Channel(channel::AMQPMethod::OpenOk(_)) => 11,
-            AMQPClass::Channel(channel::AMQPMethod::Flow(_)) => 20,
-            AMQPClass::Channel(channel::AMQPMethod::FlowOk(_)) => 21,
-            AMQPClass::Channel(channel::AMQPMethod::Close(_)) => 40,
-            AMQPClass::Channel(channel::AMQPMethod::CloseOk(_)) => 41,
-            AMQPClass::Access(access::AMQPMethod::Request(_)) => 10,
-            AMQPClass::Access(access::AMQPMethod::RequestOk(_)) => 11,
-            AMQPClass::Exchange(exchange::AMQPMethod::Declare(_)) => 10,
-            AMQPClass::Exchange(exchange::AMQPMethod::DeclareOk(_)) => 11,
-            AMQPClass::Exchange(exchange::AMQPMethod::Delete(_)) => 20,
-            AMQPClass::Exchange(exchange::AMQPMethod::DeleteOk(_)) => 21,
-            AMQPClass::Exchange(exchange::AMQPMethod::Bind(_)) => 30,
-            AMQPClass::Exchange(exchange::AMQPMethod::BindOk(_)) => 31,
-            AMQPClass::Exchange(exchange::AMQPMethod::Unbind(_)) => 40,
-            AMQPClass::Exchange(exchange::AMQPMethod::UnbindOk(_)) => 51,
-            AMQPClass::Queue(queue::AMQPMethod::Declare(_)) => 10,
-            AMQPClass::Queue(queue::AMQPMethod::DeclareOk(_)) => 11,
-            AMQPClass::Queue(queue::AMQPMethod::Bind(_)) => 20,
-            AMQPClass::Queue(queue::AMQPMethod::BindOk(_)) => 21,
-            AMQPClass::Queue(queue::AMQPMethod::Purge(_)) => 30,
-            AMQPClass::Queue(queue::AMQPMethod::PurgeOk(_)) => 31,
-            AMQPClass::Queue(queue::AMQPMethod::Delete(_)) => 40,
-            AMQPClass::Queue(queue::AMQPMethod::DeleteOk(_)) => 41,
-            AMQPClass::Queue(queue::AMQPMethod::Unbind(_)) => 50,
-            AMQPClass::Queue(queue::AMQPMethod::UnbindOk(_)) => 51,
-            AMQPClass::Tx(tx::AMQPMethod::Select(_)) => 10,
-            AMQPClass::Tx(tx::AMQPMethod::SelectOk(_)) => 11,
-            AMQPClass::Tx(tx::AMQPMethod::Commit(_)) => 20,
-            AMQPClass::Tx(tx::AMQPMethod::CommitOk(_)) => 21,
-            AMQPClass::Tx(tx::AMQPMethod::Rollback(_)) => 30,
-            AMQPClass::Tx(tx::AMQPMethod::RollbackOk(_)) => 31,
-            AMQPClass::Confirm(confirm::AMQPMethod::Select(_)) => 10,
-            AMQPClass::Confirm(confirm::AMQPMethod::SelectOk(_)) => 11,
+            AMQPClass::Basic(basic::AMQPMethod::Qos(_)) => basic::Qos::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::QosOk(_)) => basic::QosOk::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Consume(_)) => basic::Consume::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::ConsumeOk(_)) => basic::ConsumeOk::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Cancel(_)) => basic::Cancel::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::CancelOk(_)) => basic::CancelOk::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Publish(_)) => basic::Publish::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Return(_)) => basic::Return::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Deliver(_)) => basic::Deliver::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Get(_)) => basic::Get::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::GetOk(_)) => basic::GetOk::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::GetEmpty(_)) => basic::GetEmpty::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Ack(_)) => basic::Ack::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Reject(_)) => basic::Reject::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::RecoverAsync(_)) => basic::RecoverAsync::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Recover(_)) => basic::Recover::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::RecoverOk(_)) => basic::RecoverOk::METHOD_ID,
+            AMQPClass::Basic(basic::AMQPMethod::Nack(_)) => basic::Nack::METHOD_ID,
+            AMQPClass::Connection(connection::AMQPMethod::Start(_)) => connection::Start::METHOD_ID,
+            AMQPClass::Connection(connection::AMQPMethod::StartOk(_)) => {
+                connection::StartOk::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Secure(_)) => {
+                connection::Secure::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::SecureOk(_)) => {
+                connection::SecureOk::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Tune(_)) => connection::Tune::METHOD_ID,
+            AMQPClass::Connection(connection::AMQPMethod::TuneOk(_)) => {
+                connection::TuneOk::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Open(_)) => connection::Open::METHOD_ID,
+            AMQPClass::Connection(connection::AMQPMethod::OpenOk(_)) => {
+                connection::OpenOk::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Close(_)) => connection::Close::METHOD_ID,
+            AMQPClass::Connection(connection::AMQPMethod::CloseOk(_)) => {
+                connection::CloseOk::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Blocked(_)) => {
+                connection::Blocked::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::Unblocked(_)) => {
+                connection::Unblocked::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::UpdateSecret(_)) => {
+                connection::UpdateSecret::METHOD_ID
+            }
+            AMQPClass::Connection(connection::AMQPMethod::UpdateSecretOk(_)) => {
+                connection::UpdateSecretOk::METHOD_ID
+            }
+            AMQPClass::Channel(channel::AMQPMethod::Open(_)) => channel::Open::METHOD_ID,
+            AMQPClass::Channel(channel::AMQPMethod::OpenOk(_)) => channel::OpenOk::METHOD_ID,
+            AMQPClass::Channel(channel::AMQPMethod::Flow(_)) => channel::Flow::METHOD_ID,
+            AMQPClass::Channel(channel::AMQPMethod::FlowOk(_)) => channel::FlowOk::METHOD_ID,
+            AMQPClass::Channel(channel::AMQPMethod::Close(_)) => channel::Close::METHOD_ID,
+            AMQPClass::Channel(channel::AMQPMethod::CloseOk(_)) => channel::CloseOk::METHOD_ID,
+            AMQPClass::Access(access::AMQPMethod::Request(_)) => access::Request::METHOD_ID,
+            AMQPClass::Access(access::AMQPMethod::RequestOk(_)) => access::RequestOk::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::Declare(_)) => exchange::Declare::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::DeclareOk(_)) => {
+                exchange::DeclareOk::METHOD_ID
+            }
+            AMQPClass::Exchange(exchange::AMQPMethod::Delete(_)) => exchange::Delete::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::DeleteOk(_)) => exchange::DeleteOk::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::Bind(_)) => exchange::Bind::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::BindOk(_)) => exchange::BindOk::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::Unbind(_)) => exchange::Unbind::METHOD_ID,
+            AMQPClass::Exchange(exchange::AMQPMethod::UnbindOk(_)) => exchange::UnbindOk::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::Declare(_)) => queue::Declare::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::DeclareOk(_)) => queue::DeclareOk::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::Bind(_)) => queue::Bind::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::BindOk(_)) => queue::BindOk::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::Purge(_)) => queue::Purge::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::PurgeOk(_)) => queue::PurgeOk::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::Delete(_)) => queue::Delete::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::DeleteOk(_)) => queue::DeleteOk::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::Unbind(_)) => queue::Unbind::METHOD_ID,
+            AMQPClass::Queue(queue::AMQPMethod::UnbindOk(_)) => queue::UnbindOk::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::Select(_)) => tx::Select::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::SelectOk(_)) => tx::SelectOk::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::Commit(_)) => tx::Commit::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::CommitOk(_)) => tx::CommitOk::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::Rollback(_)) => tx::Rollback::METHOD_ID,
+            AMQPClass::Tx(tx::AMQPMethod::RollbackOk(_)) => tx::RollbackOk::METHOD_ID,
+            AMQPClass::Confirm(confirm::AMQPMethod::Select(_)) => confirm::Select::METHOD_ID,
+            AMQPClass::Confirm(confirm::AMQPMethod::SelectOk(_)) => confirm::SelectOk::METHOD_ID,
         }
     }
 
@@ -702,84 +724,92 @@ pub mod basic {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context("parse_qos", map(map(parse_qos, AMQPMethod::Qos), Some))
-                            .parse(i),
-                        11 => context(
+                        Qos::METHOD_ID => {
+                            context("parse_qos", map(map(parse_qos, AMQPMethod::Qos), Some))
+                                .parse(i)
+                        }
+                        QosOk::METHOD_ID => context(
                             "parse_qos_ok",
                             map(map(parse_qos_ok, AMQPMethod::QosOk), Some),
                         )
                         .parse(i),
-                        20 => context(
+                        Consume::METHOD_ID => context(
                             "parse_consume",
                             map(map(parse_consume, AMQPMethod::Consume), Some),
                         )
                         .parse(i),
-                        21 => context(
+                        ConsumeOk::METHOD_ID => context(
                             "parse_consume_ok",
                             map(map(parse_consume_ok, AMQPMethod::ConsumeOk), Some),
                         )
                         .parse(i),
-                        30 => context(
+                        Cancel::METHOD_ID => context(
                             "parse_cancel",
                             map(map(parse_cancel, AMQPMethod::Cancel), Some),
                         )
                         .parse(i),
-                        31 => context(
+                        CancelOk::METHOD_ID => context(
                             "parse_cancel_ok",
                             map(map(parse_cancel_ok, AMQPMethod::CancelOk), Some),
                         )
                         .parse(i),
-                        40 => context(
+                        Publish::METHOD_ID => context(
                             "parse_publish",
                             map(map(parse_publish, AMQPMethod::Publish), Some),
                         )
                         .parse(i),
-                        50 => context(
+                        Return::METHOD_ID => context(
                             "parse_return",
                             map(map(parse_return, AMQPMethod::Return), Some),
                         )
                         .parse(i),
-                        60 => context(
+                        Deliver::METHOD_ID => context(
                             "parse_deliver",
                             map(map(parse_deliver, AMQPMethod::Deliver), Some),
                         )
                         .parse(i),
-                        70 => context("parse_get", map(map(parse_get, AMQPMethod::Get), Some))
-                            .parse(i),
-                        71 => context(
+                        Get::METHOD_ID => {
+                            context("parse_get", map(map(parse_get, AMQPMethod::Get), Some))
+                                .parse(i)
+                        }
+                        GetOk::METHOD_ID => context(
                             "parse_get_ok",
                             map(map(parse_get_ok, AMQPMethod::GetOk), Some),
                         )
                         .parse(i),
-                        72 => context(
+                        GetEmpty::METHOD_ID => context(
                             "parse_get_empty",
                             map(map(parse_get_empty, AMQPMethod::GetEmpty), Some),
                         )
                         .parse(i),
-                        80 => context("parse_ack", map(map(parse_ack, AMQPMethod::Ack), Some))
-                            .parse(i),
-                        90 => context(
+                        Ack::METHOD_ID => {
+                            context("parse_ack", map(map(parse_ack, AMQPMethod::Ack), Some))
+                                .parse(i)
+                        }
+                        Reject::METHOD_ID => context(
                             "parse_reject",
                             map(map(parse_reject, AMQPMethod::Reject), Some),
                         )
                         .parse(i),
-                        100 => context(
+                        RecoverAsync::METHOD_ID => context(
                             "parse_recover_async",
                             map(map(parse_recover_async, AMQPMethod::RecoverAsync), Some),
                         )
                         .parse(i),
-                        110 => context(
+                        Recover::METHOD_ID => context(
                             "parse_recover",
                             map(map(parse_recover, AMQPMethod::Recover), Some),
                         )
                         .parse(i),
-                        111 => context(
+                        RecoverOk::METHOD_ID => context(
                             "parse_recover_ok",
                             map(map(parse_recover_ok, AMQPMethod::RecoverOk), Some),
                         )
                         .parse(i),
-                        120 => context("parse_nack", map(map(parse_nack, AMQPMethod::Nack), Some))
-                            .parse(i),
+                        Nack::METHOD_ID => {
+                            context("parse_nack", map(map(parse_nack, AMQPMethod::Nack), Some))
+                                .parse(i)
+                        }
                         _ => Ok((i, None)),
                     }
                 }),
@@ -867,6 +897,9 @@ pub mod basic {
     }
 
     impl Qos {
+        /// The AMQP method id of qos (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for qos (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -876,7 +909,7 @@ pub mod basic {
         /// Get the AMQP method id for qos (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -902,7 +935,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("global".to_string(), method.global);
-            input = gen_id(10)(input)?;
+            input = gen_id(Qos::METHOD_ID)(input)?;
             input = gen_long_uint(0)(input)?;
             input = gen_short_uint(method.prefetch_count)(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -914,6 +947,9 @@ pub mod basic {
     pub struct QosOk {}
 
     impl QosOk {
+        /// The AMQP method id of qos-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for qos-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -923,7 +959,7 @@ pub mod basic {
         /// Get the AMQP method id for qos-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -938,7 +974,7 @@ pub mod basic {
         _: &'a QosOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(QosOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -962,6 +998,9 @@ pub mod basic {
     }
 
     impl Consume {
+        /// The AMQP method id of consume (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for consume (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -971,7 +1010,7 @@ pub mod basic {
         /// Get the AMQP method id for consume (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -1007,7 +1046,7 @@ pub mod basic {
             flags_3.add_flag("no_ack".to_string(), method.no_ack);
             flags_3.add_flag("exclusive".to_string(), method.exclusive);
             flags_3.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(20)(input)?;
+            input = gen_id(Consume::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_short_string(method.consumer_tag.as_str())(input)?;
@@ -1024,6 +1063,9 @@ pub mod basic {
     }
 
     impl ConsumeOk {
+        /// The AMQP method id of consume-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for consume-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1033,7 +1075,7 @@ pub mod basic {
         /// Get the AMQP method id for consume-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -1049,7 +1091,7 @@ pub mod basic {
         method: &'a ConsumeOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(21)(input)?;
+            input = gen_id(ConsumeOk::METHOD_ID)(input)?;
             input = gen_short_string(method.consumer_tag.as_str())(input)?;
             Ok(input)
         }
@@ -1064,6 +1106,9 @@ pub mod basic {
     }
 
     impl Cancel {
+        /// The AMQP method id of cancel (Generated)
+        pub const METHOD_ID: Identifier = 30;
+
         /// Get the AMQP class id for cancel (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1073,7 +1118,7 @@ pub mod basic {
         /// Get the AMQP method id for cancel (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            30
+            Self::METHOD_ID
         }
     }
 
@@ -1098,7 +1143,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_1 = AMQPFlags::default();
             flags_1.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(30)(input)?;
+            input = gen_id(Cancel::METHOD_ID)(input)?;
             input = gen_short_string(method.consumer_tag.as_str())(input)?;
             input = gen_flags(&flags_1)(input)?;
             Ok(input)
@@ -1112,6 +1157,9 @@ pub mod basic {
     }
 
     impl CancelOk {
+        /// The AMQP method id of cancel-ok (Generated)
+        pub const METHOD_ID: Identifier = 31;
+
         /// Get the AMQP class id for cancel-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1121,7 +1169,7 @@ pub mod basic {
         /// Get the AMQP method id for cancel-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            31
+            Self::METHOD_ID
         }
     }
 
@@ -1137,7 +1185,7 @@ pub mod basic {
         method: &'a CancelOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(31)(input)?;
+            input = gen_id(CancelOk::METHOD_ID)(input)?;
             input = gen_short_string(method.consumer_tag.as_str())(input)?;
             Ok(input)
         }
@@ -1156,6 +1204,9 @@ pub mod basic {
     }
 
     impl Publish {
+        /// The AMQP method id of publish (Generated)
+        pub const METHOD_ID: Identifier = 40;
+
         /// Get the AMQP class id for publish (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1165,7 +1216,7 @@ pub mod basic {
         /// Get the AMQP method id for publish (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            40
+            Self::METHOD_ID
         }
     }
 
@@ -1195,7 +1246,7 @@ pub mod basic {
             let mut flags_3 = AMQPFlags::default();
             flags_3.add_flag("mandatory".to_string(), method.mandatory);
             flags_3.add_flag("immediate".to_string(), method.immediate);
-            input = gen_id(40)(input)?;
+            input = gen_id(Publish::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
             input = gen_short_string(method.routing_key.as_str())(input)?;
@@ -1217,6 +1268,9 @@ pub mod basic {
     }
 
     impl Return {
+        /// The AMQP method id of return (Generated)
+        pub const METHOD_ID: Identifier = 50;
+
         /// Get the AMQP class id for return (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1226,7 +1280,7 @@ pub mod basic {
         /// Get the AMQP method id for return (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            50
+            Self::METHOD_ID
         }
     }
 
@@ -1253,7 +1307,7 @@ pub mod basic {
         method: &'a Return,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(50)(input)?;
+            input = gen_id(Return::METHOD_ID)(input)?;
             input = gen_short_uint(method.reply_code)(input)?;
             input = gen_short_string(method.reply_text.as_str())(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
@@ -1277,6 +1331,9 @@ pub mod basic {
     }
 
     impl Deliver {
+        /// The AMQP method id of deliver (Generated)
+        pub const METHOD_ID: Identifier = 60;
+
         /// Get the AMQP class id for deliver (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1286,7 +1343,7 @@ pub mod basic {
         /// Get the AMQP method id for deliver (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            60
+            Self::METHOD_ID
         }
     }
 
@@ -1317,7 +1374,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("redelivered".to_string(), method.redelivered);
-            input = gen_id(60)(input)?;
+            input = gen_id(Deliver::METHOD_ID)(input)?;
             input = gen_short_string(method.consumer_tag.as_str())(input)?;
             input = gen_long_long_uint(method.delivery_tag)(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -1336,6 +1393,9 @@ pub mod basic {
     }
 
     impl Get {
+        /// The AMQP method id of get (Generated)
+        pub const METHOD_ID: Identifier = 70;
+
         /// Get the AMQP class id for get (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1345,7 +1405,7 @@ pub mod basic {
         /// Get the AMQP method id for get (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            70
+            Self::METHOD_ID
         }
     }
 
@@ -1371,7 +1431,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("no_ack".to_string(), method.no_ack);
-            input = gen_id(70)(input)?;
+            input = gen_id(Get::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -1394,6 +1454,9 @@ pub mod basic {
     }
 
     impl GetOk {
+        /// The AMQP method id of get-ok (Generated)
+        pub const METHOD_ID: Identifier = 71;
+
         /// Get the AMQP class id for get-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1403,7 +1466,7 @@ pub mod basic {
         /// Get the AMQP method id for get-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            71
+            Self::METHOD_ID
         }
     }
 
@@ -1434,7 +1497,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_1 = AMQPFlags::default();
             flags_1.add_flag("redelivered".to_string(), method.redelivered);
-            input = gen_id(71)(input)?;
+            input = gen_id(GetOk::METHOD_ID)(input)?;
             input = gen_long_long_uint(method.delivery_tag)(input)?;
             input = gen_flags(&flags_1)(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
@@ -1448,6 +1511,9 @@ pub mod basic {
     pub struct GetEmpty {}
 
     impl GetEmpty {
+        /// The AMQP method id of get-empty (Generated)
+        pub const METHOD_ID: Identifier = 72;
+
         /// Get the AMQP class id for get-empty (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1457,7 +1523,7 @@ pub mod basic {
         /// Get the AMQP method id for get-empty (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            72
+            Self::METHOD_ID
         }
     }
 
@@ -1473,7 +1539,7 @@ pub mod basic {
         _method: &'a GetEmpty,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(72)(input)?;
+            input = gen_id(GetEmpty::METHOD_ID)(input)?;
             input = gen_short_string("")(input)?;
             Ok(input)
         }
@@ -1488,6 +1554,9 @@ pub mod basic {
     }
 
     impl Ack {
+        /// The AMQP method id of ack (Generated)
+        pub const METHOD_ID: Identifier = 80;
+
         /// Get the AMQP class id for ack (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1497,7 +1566,7 @@ pub mod basic {
         /// Get the AMQP method id for ack (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            80
+            Self::METHOD_ID
         }
     }
 
@@ -1522,7 +1591,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_1 = AMQPFlags::default();
             flags_1.add_flag("multiple".to_string(), method.multiple);
-            input = gen_id(80)(input)?;
+            input = gen_id(Ack::METHOD_ID)(input)?;
             input = gen_long_long_uint(method.delivery_tag)(input)?;
             input = gen_flags(&flags_1)(input)?;
             Ok(input)
@@ -1538,6 +1607,9 @@ pub mod basic {
     }
 
     impl Reject {
+        /// The AMQP method id of reject (Generated)
+        pub const METHOD_ID: Identifier = 90;
+
         /// Get the AMQP class id for reject (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1547,7 +1619,7 @@ pub mod basic {
         /// Get the AMQP method id for reject (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            90
+            Self::METHOD_ID
         }
     }
 
@@ -1572,7 +1644,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_1 = AMQPFlags::default();
             flags_1.add_flag("requeue".to_string(), method.requeue);
-            input = gen_id(90)(input)?;
+            input = gen_id(Reject::METHOD_ID)(input)?;
             input = gen_long_long_uint(method.delivery_tag)(input)?;
             input = gen_flags(&flags_1)(input)?;
             Ok(input)
@@ -1586,6 +1658,9 @@ pub mod basic {
     }
 
     impl RecoverAsync {
+        /// The AMQP method id of recover-async (Generated)
+        pub const METHOD_ID: Identifier = 100;
+
         /// Get the AMQP class id for recover-async (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1595,7 +1670,7 @@ pub mod basic {
         /// Get the AMQP method id for recover-async (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            100
+            Self::METHOD_ID
         }
     }
 
@@ -1618,7 +1693,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_0 = AMQPFlags::default();
             flags_0.add_flag("requeue".to_string(), method.requeue);
-            input = gen_id(100)(input)?;
+            input = gen_id(RecoverAsync::METHOD_ID)(input)?;
             input = gen_flags(&flags_0)(input)?;
             Ok(input)
         }
@@ -1631,6 +1706,9 @@ pub mod basic {
     }
 
     impl Recover {
+        /// The AMQP method id of recover (Generated)
+        pub const METHOD_ID: Identifier = 110;
+
         /// Get the AMQP class id for recover (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1640,7 +1718,7 @@ pub mod basic {
         /// Get the AMQP method id for recover (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            110
+            Self::METHOD_ID
         }
     }
 
@@ -1663,7 +1741,7 @@ pub mod basic {
         move |mut input| {
             let mut flags_0 = AMQPFlags::default();
             flags_0.add_flag("requeue".to_string(), method.requeue);
-            input = gen_id(110)(input)?;
+            input = gen_id(Recover::METHOD_ID)(input)?;
             input = gen_flags(&flags_0)(input)?;
             Ok(input)
         }
@@ -1673,6 +1751,9 @@ pub mod basic {
     pub struct RecoverOk {}
 
     impl RecoverOk {
+        /// The AMQP method id of recover-ok (Generated)
+        pub const METHOD_ID: Identifier = 111;
+
         /// Get the AMQP class id for recover-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1682,7 +1763,7 @@ pub mod basic {
         /// Get the AMQP method id for recover-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            111
+            Self::METHOD_ID
         }
     }
 
@@ -1697,7 +1778,7 @@ pub mod basic {
         _: &'a RecoverOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(111)(input)?;
+            input = gen_id(RecoverOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -1713,6 +1794,9 @@ pub mod basic {
     }
 
     impl Nack {
+        /// The AMQP method id of nack (Generated)
+        pub const METHOD_ID: Identifier = 120;
+
         /// Get the AMQP class id for nack (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -1722,7 +1806,7 @@ pub mod basic {
         /// Get the AMQP method id for nack (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            120
+            Self::METHOD_ID
         }
     }
 
@@ -1749,7 +1833,7 @@ pub mod basic {
             let mut flags_1 = AMQPFlags::default();
             flags_1.add_flag("multiple".to_string(), method.multiple);
             flags_1.add_flag("requeue".to_string(), method.requeue);
-            input = gen_id(120)(input)?;
+            input = gen_id(Nack::METHOD_ID)(input)?;
             input = gen_long_long_uint(method.delivery_tag)(input)?;
             input = gen_flags(&flags_1)(input)?;
             Ok(input)
@@ -2152,66 +2236,70 @@ pub mod connection {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Start::METHOD_ID => context(
                             "parse_start",
                             map(map(parse_start, AMQPMethod::Start), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        StartOk::METHOD_ID => context(
                             "parse_start_ok",
                             map(map(parse_start_ok, AMQPMethod::StartOk), Some),
                         )
                         .parse(i),
-                        20 => context(
+                        Secure::METHOD_ID => context(
                             "parse_secure",
                             map(map(parse_secure, AMQPMethod::Secure), Some),
                         )
                         .parse(i),
-                        21 => context(
+                        SecureOk::METHOD_ID => context(
                             "parse_secure_ok",
                             map(map(parse_secure_ok, AMQPMethod::SecureOk), Some),
                         )
                         .parse(i),
-                        30 => context("parse_tune", map(map(parse_tune, AMQPMethod::Tune), Some))
-                            .parse(i),
-                        31 => context(
+                        Tune::METHOD_ID => {
+                            context("parse_tune", map(map(parse_tune, AMQPMethod::Tune), Some))
+                                .parse(i)
+                        }
+                        TuneOk::METHOD_ID => context(
                             "parse_tune_ok",
                             map(map(parse_tune_ok, AMQPMethod::TuneOk), Some),
                         )
                         .parse(i),
-                        40 => context("parse_open", map(map(parse_open, AMQPMethod::Open), Some))
-                            .parse(i),
-                        41 => context(
+                        Open::METHOD_ID => {
+                            context("parse_open", map(map(parse_open, AMQPMethod::Open), Some))
+                                .parse(i)
+                        }
+                        OpenOk::METHOD_ID => context(
                             "parse_open_ok",
                             map(map(parse_open_ok, AMQPMethod::OpenOk), Some),
                         )
                         .parse(i),
-                        50 => context(
+                        Close::METHOD_ID => context(
                             "parse_close",
                             map(map(parse_close, AMQPMethod::Close), Some),
                         )
                         .parse(i),
-                        51 => context(
+                        CloseOk::METHOD_ID => context(
                             "parse_close_ok",
                             map(map(parse_close_ok, AMQPMethod::CloseOk), Some),
                         )
                         .parse(i),
-                        60 => context(
+                        Blocked::METHOD_ID => context(
                             "parse_blocked",
                             map(map(parse_blocked, AMQPMethod::Blocked), Some),
                         )
                         .parse(i),
-                        61 => context(
+                        Unblocked::METHOD_ID => context(
                             "parse_unblocked",
                             map(map(parse_unblocked, AMQPMethod::Unblocked), Some),
                         )
                         .parse(i),
-                        70 => context(
+                        UpdateSecret::METHOD_ID => context(
                             "parse_update_secret",
                             map(map(parse_update_secret, AMQPMethod::UpdateSecret), Some),
                         )
                         .parse(i),
-                        71 => context(
+                        UpdateSecretOk::METHOD_ID => context(
                             "parse_update_secret_ok",
                             map(
                                 map(parse_update_secret_ok, AMQPMethod::UpdateSecretOk),
@@ -2302,6 +2390,9 @@ pub mod connection {
     }
 
     impl Start {
+        /// The AMQP method id of start (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for start (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2311,7 +2402,7 @@ pub mod connection {
         /// Get the AMQP method id for start (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -2340,7 +2431,7 @@ pub mod connection {
         method: &'a Start,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(10)(input)?;
+            input = gen_id(Start::METHOD_ID)(input)?;
             input = gen_short_short_uint(method.version_major)(input)?;
             input = gen_short_short_uint(method.version_minor)(input)?;
             input = gen_field_table(&method.server_properties)(input)?;
@@ -2374,6 +2465,9 @@ pub mod connection {
     }
 
     impl StartOk {
+        /// The AMQP method id of start-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for start-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2383,7 +2477,7 @@ pub mod connection {
         /// Get the AMQP method id for start-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -2410,7 +2504,7 @@ pub mod connection {
         method: &'a StartOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(StartOk::METHOD_ID)(input)?;
             input = gen_field_table(&method.client_properties)(input)?;
             input = gen_short_string(method.mechanism.as_str())(input)?;
             input = gen_long_string(method.response.as_bytes())(input)?;
@@ -2426,6 +2520,9 @@ pub mod connection {
     }
 
     impl Secure {
+        /// The AMQP method id of secure (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for secure (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2435,7 +2532,7 @@ pub mod connection {
         /// Get the AMQP method id for secure (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -2451,7 +2548,7 @@ pub mod connection {
         method: &'a Secure,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(20)(input)?;
+            input = gen_id(Secure::METHOD_ID)(input)?;
             input = gen_long_string(method.challenge.as_bytes())(input)?;
             Ok(input)
         }
@@ -2472,6 +2569,9 @@ pub mod connection {
     }
 
     impl SecureOk {
+        /// The AMQP method id of secure-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for secure-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2481,7 +2581,7 @@ pub mod connection {
         /// Get the AMQP method id for secure-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -2497,7 +2597,7 @@ pub mod connection {
         method: &'a SecureOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(21)(input)?;
+            input = gen_id(SecureOk::METHOD_ID)(input)?;
             input = gen_long_string(method.response.as_bytes())(input)?;
             Ok(input)
         }
@@ -2514,6 +2614,9 @@ pub mod connection {
     }
 
     impl Tune {
+        /// The AMQP method id of tune (Generated)
+        pub const METHOD_ID: Identifier = 30;
+
         /// Get the AMQP class id for tune (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2523,7 +2626,7 @@ pub mod connection {
         /// Get the AMQP method id for tune (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            30
+            Self::METHOD_ID
         }
     }
 
@@ -2548,7 +2651,7 @@ pub mod connection {
         method: &'a Tune,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(30)(input)?;
+            input = gen_id(Tune::METHOD_ID)(input)?;
             input = gen_short_uint(method.channel_max)(input)?;
             input = gen_long_uint(method.frame_max)(input)?;
             input = gen_short_uint(method.heartbeat)(input)?;
@@ -2567,6 +2670,9 @@ pub mod connection {
     }
 
     impl TuneOk {
+        /// The AMQP method id of tune-ok (Generated)
+        pub const METHOD_ID: Identifier = 31;
+
         /// Get the AMQP class id for tune-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2576,7 +2682,7 @@ pub mod connection {
         /// Get the AMQP method id for tune-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            31
+            Self::METHOD_ID
         }
     }
 
@@ -2601,7 +2707,7 @@ pub mod connection {
         method: &'a TuneOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(31)(input)?;
+            input = gen_id(TuneOk::METHOD_ID)(input)?;
             input = gen_short_uint(method.channel_max)(input)?;
             input = gen_long_uint(method.frame_max)(input)?;
             input = gen_short_uint(method.heartbeat)(input)?;
@@ -2616,6 +2722,9 @@ pub mod connection {
     }
 
     impl Open {
+        /// The AMQP method id of open (Generated)
+        pub const METHOD_ID: Identifier = 40;
+
         /// Get the AMQP class id for open (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2625,7 +2734,7 @@ pub mod connection {
         /// Get the AMQP method id for open (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            40
+            Self::METHOD_ID
         }
     }
 
@@ -2645,7 +2754,7 @@ pub mod connection {
         move |mut input| {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("insist".to_string(), false);
-            input = gen_id(40)(input)?;
+            input = gen_id(Open::METHOD_ID)(input)?;
             input = gen_short_string(method.virtual_host.as_str())(input)?;
             input = gen_short_string("")(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -2657,6 +2766,9 @@ pub mod connection {
     pub struct OpenOk {}
 
     impl OpenOk {
+        /// The AMQP method id of open-ok (Generated)
+        pub const METHOD_ID: Identifier = 41;
+
         /// Get the AMQP class id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2666,7 +2778,7 @@ pub mod connection {
         /// Get the AMQP method id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            41
+            Self::METHOD_ID
         }
     }
 
@@ -2682,7 +2794,7 @@ pub mod connection {
         _method: &'a OpenOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(41)(input)?;
+            input = gen_id(OpenOk::METHOD_ID)(input)?;
             input = gen_short_string("")(input)?;
             Ok(input)
         }
@@ -2701,6 +2813,9 @@ pub mod connection {
     }
 
     impl Close {
+        /// The AMQP method id of close (Generated)
+        pub const METHOD_ID: Identifier = 50;
+
         /// Get the AMQP class id for close (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2710,7 +2825,7 @@ pub mod connection {
         /// Get the AMQP method id for close (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            50
+            Self::METHOD_ID
         }
     }
 
@@ -2737,7 +2852,7 @@ pub mod connection {
         method: &'a Close,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(50)(input)?;
+            input = gen_id(Close::METHOD_ID)(input)?;
             input = gen_short_uint(method.reply_code)(input)?;
             input = gen_short_string(method.reply_text.as_str())(input)?;
             input = gen_short_uint(method.class_id)(input)?;
@@ -2750,6 +2865,9 @@ pub mod connection {
     pub struct CloseOk {}
 
     impl CloseOk {
+        /// The AMQP method id of close-ok (Generated)
+        pub const METHOD_ID: Identifier = 51;
+
         /// Get the AMQP class id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2759,7 +2877,7 @@ pub mod connection {
         /// Get the AMQP method id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            51
+            Self::METHOD_ID
         }
     }
 
@@ -2774,7 +2892,7 @@ pub mod connection {
         _: &'a CloseOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(51)(input)?;
+            input = gen_id(CloseOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -2786,6 +2904,9 @@ pub mod connection {
     }
 
     impl Blocked {
+        /// The AMQP method id of blocked (Generated)
+        pub const METHOD_ID: Identifier = 60;
+
         /// Get the AMQP class id for blocked (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2795,7 +2916,7 @@ pub mod connection {
         /// Get the AMQP method id for blocked (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            60
+            Self::METHOD_ID
         }
     }
 
@@ -2811,7 +2932,7 @@ pub mod connection {
         method: &'a Blocked,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(60)(input)?;
+            input = gen_id(Blocked::METHOD_ID)(input)?;
             input = gen_short_string(method.reason.as_str())(input)?;
             Ok(input)
         }
@@ -2821,6 +2942,9 @@ pub mod connection {
     pub struct Unblocked {}
 
     impl Unblocked {
+        /// The AMQP method id of unblocked (Generated)
+        pub const METHOD_ID: Identifier = 61;
+
         /// Get the AMQP class id for unblocked (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2830,7 +2954,7 @@ pub mod connection {
         /// Get the AMQP method id for unblocked (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            61
+            Self::METHOD_ID
         }
     }
 
@@ -2845,7 +2969,7 @@ pub mod connection {
         _: &'a Unblocked,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(61)(input)?;
+            input = gen_id(Unblocked::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -2868,6 +2992,9 @@ pub mod connection {
     }
 
     impl UpdateSecret {
+        /// The AMQP method id of update-secret (Generated)
+        pub const METHOD_ID: Identifier = 70;
+
         /// Get the AMQP class id for update-secret (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2877,7 +3004,7 @@ pub mod connection {
         /// Get the AMQP method id for update-secret (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            70
+            Self::METHOD_ID
         }
     }
 
@@ -2894,7 +3021,7 @@ pub mod connection {
         method: &'a UpdateSecret,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(70)(input)?;
+            input = gen_id(UpdateSecret::METHOD_ID)(input)?;
             input = gen_long_string(method.new_secret.as_bytes())(input)?;
             input = gen_short_string(method.reason.as_str())(input)?;
             Ok(input)
@@ -2905,6 +3032,9 @@ pub mod connection {
     pub struct UpdateSecretOk {}
 
     impl UpdateSecretOk {
+        /// The AMQP method id of update-secret-ok (Generated)
+        pub const METHOD_ID: Identifier = 71;
+
         /// Get the AMQP class id for update-secret-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -2914,7 +3044,7 @@ pub mod connection {
         /// Get the AMQP method id for update-secret-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            71
+            Self::METHOD_ID
         }
     }
 
@@ -2929,7 +3059,7 @@ pub mod connection {
         _: &'a UpdateSecretOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(71)(input)?;
+            input = gen_id(UpdateSecretOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -2948,26 +3078,30 @@ pub mod channel {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context("parse_open", map(map(parse_open, AMQPMethod::Open), Some))
-                            .parse(i),
-                        11 => context(
+                        Open::METHOD_ID => {
+                            context("parse_open", map(map(parse_open, AMQPMethod::Open), Some))
+                                .parse(i)
+                        }
+                        OpenOk::METHOD_ID => context(
                             "parse_open_ok",
                             map(map(parse_open_ok, AMQPMethod::OpenOk), Some),
                         )
                         .parse(i),
-                        20 => context("parse_flow", map(map(parse_flow, AMQPMethod::Flow), Some))
-                            .parse(i),
-                        21 => context(
+                        Flow::METHOD_ID => {
+                            context("parse_flow", map(map(parse_flow, AMQPMethod::Flow), Some))
+                                .parse(i)
+                        }
+                        FlowOk::METHOD_ID => context(
                             "parse_flow_ok",
                             map(map(parse_flow_ok, AMQPMethod::FlowOk), Some),
                         )
                         .parse(i),
-                        40 => context(
+                        Close::METHOD_ID => context(
                             "parse_close",
                             map(map(parse_close, AMQPMethod::Close), Some),
                         )
                         .parse(i),
-                        41 => context(
+                        CloseOk::METHOD_ID => context(
                             "parse_close_ok",
                             map(map(parse_close_ok, AMQPMethod::CloseOk), Some),
                         )
@@ -3018,6 +3152,9 @@ pub mod channel {
     pub struct Open {}
 
     impl Open {
+        /// The AMQP method id of open (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for open (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3027,7 +3164,7 @@ pub mod channel {
         /// Get the AMQP method id for open (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -3043,7 +3180,7 @@ pub mod channel {
         _method: &'a Open,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(10)(input)?;
+            input = gen_id(Open::METHOD_ID)(input)?;
             input = gen_short_string("")(input)?;
             Ok(input)
         }
@@ -3053,6 +3190,9 @@ pub mod channel {
     pub struct OpenOk {}
 
     impl OpenOk {
+        /// The AMQP method id of open-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3062,7 +3202,7 @@ pub mod channel {
         /// Get the AMQP method id for open-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -3078,7 +3218,7 @@ pub mod channel {
         _method: &'a OpenOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(OpenOk::METHOD_ID)(input)?;
             input = gen_long_string(b"")(input)?;
             Ok(input)
         }
@@ -3091,6 +3231,9 @@ pub mod channel {
     }
 
     impl Flow {
+        /// The AMQP method id of flow (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for flow (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3100,7 +3243,7 @@ pub mod channel {
         /// Get the AMQP method id for flow (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -3123,7 +3266,7 @@ pub mod channel {
         move |mut input| {
             let mut flags_0 = AMQPFlags::default();
             flags_0.add_flag("active".to_string(), method.active);
-            input = gen_id(20)(input)?;
+            input = gen_id(Flow::METHOD_ID)(input)?;
             input = gen_flags(&flags_0)(input)?;
             Ok(input)
         }
@@ -3136,6 +3279,9 @@ pub mod channel {
     }
 
     impl FlowOk {
+        /// The AMQP method id of flow-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for flow-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3145,7 +3291,7 @@ pub mod channel {
         /// Get the AMQP method id for flow-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -3168,7 +3314,7 @@ pub mod channel {
         move |mut input| {
             let mut flags_0 = AMQPFlags::default();
             flags_0.add_flag("active".to_string(), method.active);
-            input = gen_id(21)(input)?;
+            input = gen_id(FlowOk::METHOD_ID)(input)?;
             input = gen_flags(&flags_0)(input)?;
             Ok(input)
         }
@@ -3187,6 +3333,9 @@ pub mod channel {
     }
 
     impl Close {
+        /// The AMQP method id of close (Generated)
+        pub const METHOD_ID: Identifier = 40;
+
         /// Get the AMQP class id for close (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3196,7 +3345,7 @@ pub mod channel {
         /// Get the AMQP method id for close (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            40
+            Self::METHOD_ID
         }
     }
 
@@ -3223,7 +3372,7 @@ pub mod channel {
         method: &'a Close,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(40)(input)?;
+            input = gen_id(Close::METHOD_ID)(input)?;
             input = gen_short_uint(method.reply_code)(input)?;
             input = gen_short_string(method.reply_text.as_str())(input)?;
             input = gen_short_uint(method.class_id)(input)?;
@@ -3236,6 +3385,9 @@ pub mod channel {
     pub struct CloseOk {}
 
     impl CloseOk {
+        /// The AMQP method id of close-ok (Generated)
+        pub const METHOD_ID: Identifier = 41;
+
         /// Get the AMQP class id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3245,7 +3397,7 @@ pub mod channel {
         /// Get the AMQP method id for close-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            41
+            Self::METHOD_ID
         }
     }
 
@@ -3260,7 +3412,7 @@ pub mod channel {
         _: &'a CloseOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(41)(input)?;
+            input = gen_id(CloseOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -3279,12 +3431,12 @@ pub mod access {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Request::METHOD_ID => context(
                             "parse_request",
                             map(map(parse_request, AMQPMethod::Request), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        RequestOk::METHOD_ID => context(
                             "parse_request_ok",
                             map(map(parse_request_ok, AMQPMethod::RequestOk), Some),
                         )
@@ -3336,6 +3488,9 @@ pub mod access {
     }
 
     impl Request {
+        /// The AMQP method id of request (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for request (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3345,7 +3500,7 @@ pub mod access {
         /// Get the AMQP method id for request (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -3378,7 +3533,7 @@ pub mod access {
             flags_1.add_flag("active".to_string(), method.active);
             flags_1.add_flag("write".to_string(), method.write);
             flags_1.add_flag("read".to_string(), method.read);
-            input = gen_id(10)(input)?;
+            input = gen_id(Request::METHOD_ID)(input)?;
             input = gen_short_string(method.realm.as_str())(input)?;
             input = gen_flags(&flags_1)(input)?;
             Ok(input)
@@ -3389,6 +3544,9 @@ pub mod access {
     pub struct RequestOk {}
 
     impl RequestOk {
+        /// The AMQP method id of request-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for request-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3398,7 +3556,7 @@ pub mod access {
         /// Get the AMQP method id for request-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -3414,7 +3572,7 @@ pub mod access {
         _method: &'a RequestOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(RequestOk::METHOD_ID)(input)?;
             input = gen_short_uint(1)(input)?;
             Ok(input)
         }
@@ -3434,39 +3592,41 @@ pub mod exchange {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Declare::METHOD_ID => context(
                             "parse_declare",
                             map(map(parse_declare, AMQPMethod::Declare), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        DeclareOk::METHOD_ID => context(
                             "parse_declare_ok",
                             map(map(parse_declare_ok, AMQPMethod::DeclareOk), Some),
                         )
                         .parse(i),
-                        20 => context(
+                        Delete::METHOD_ID => context(
                             "parse_delete",
                             map(map(parse_delete, AMQPMethod::Delete), Some),
                         )
                         .parse(i),
-                        21 => context(
+                        DeleteOk::METHOD_ID => context(
                             "parse_delete_ok",
                             map(map(parse_delete_ok, AMQPMethod::DeleteOk), Some),
                         )
                         .parse(i),
-                        30 => context("parse_bind", map(map(parse_bind, AMQPMethod::Bind), Some))
-                            .parse(i),
-                        31 => context(
+                        Bind::METHOD_ID => {
+                            context("parse_bind", map(map(parse_bind, AMQPMethod::Bind), Some))
+                                .parse(i)
+                        }
+                        BindOk::METHOD_ID => context(
                             "parse_bind_ok",
                             map(map(parse_bind_ok, AMQPMethod::BindOk), Some),
                         )
                         .parse(i),
-                        40 => context(
+                        Unbind::METHOD_ID => context(
                             "parse_unbind",
                             map(map(parse_unbind, AMQPMethod::Unbind), Some),
                         )
                         .parse(i),
-                        51 => context(
+                        UnbindOk::METHOD_ID => context(
                             "parse_unbind_ok",
                             map(map(parse_unbind_ok, AMQPMethod::UnbindOk), Some),
                         )
@@ -3540,6 +3700,9 @@ pub mod exchange {
     }
 
     impl Declare {
+        /// The AMQP method id of declare (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for declare (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3549,7 +3712,7 @@ pub mod exchange {
         /// Get the AMQP method id for declare (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -3590,7 +3753,7 @@ pub mod exchange {
             flags_3.add_flag("auto_delete".to_string(), method.auto_delete);
             flags_3.add_flag("internal".to_string(), method.internal);
             flags_3.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(10)(input)?;
+            input = gen_id(Declare::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
             input = gen_short_string(method.kind.as_str())(input)?;
@@ -3604,6 +3767,9 @@ pub mod exchange {
     pub struct DeclareOk {}
 
     impl DeclareOk {
+        /// The AMQP method id of declare-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3613,7 +3779,7 @@ pub mod exchange {
         /// Get the AMQP method id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -3628,7 +3794,7 @@ pub mod exchange {
         _: &'a DeclareOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(DeclareOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -3644,6 +3810,9 @@ pub mod exchange {
     }
 
     impl Delete {
+        /// The AMQP method id of delete (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for delete (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3653,7 +3822,7 @@ pub mod exchange {
         /// Get the AMQP method id for delete (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -3681,7 +3850,7 @@ pub mod exchange {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("if_unused".to_string(), method.if_unused);
             flags_2.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(20)(input)?;
+            input = gen_id(Delete::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -3693,6 +3862,9 @@ pub mod exchange {
     pub struct DeleteOk {}
 
     impl DeleteOk {
+        /// The AMQP method id of delete-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3702,7 +3874,7 @@ pub mod exchange {
         /// Get the AMQP method id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -3717,7 +3889,7 @@ pub mod exchange {
         _: &'a DeleteOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(21)(input)?;
+            input = gen_id(DeleteOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -3737,6 +3909,9 @@ pub mod exchange {
     }
 
     impl Bind {
+        /// The AMQP method id of bind (Generated)
+        pub const METHOD_ID: Identifier = 30;
+
         /// Get the AMQP class id for bind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3746,7 +3921,7 @@ pub mod exchange {
         /// Get the AMQP method id for bind (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            30
+            Self::METHOD_ID
         }
     }
 
@@ -3778,7 +3953,7 @@ pub mod exchange {
         move |mut input| {
             let mut flags_4 = AMQPFlags::default();
             flags_4.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(30)(input)?;
+            input = gen_id(Bind::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.destination.as_str())(input)?;
             input = gen_short_string(method.source.as_str())(input)?;
@@ -3793,6 +3968,9 @@ pub mod exchange {
     pub struct BindOk {}
 
     impl BindOk {
+        /// The AMQP method id of bind-ok (Generated)
+        pub const METHOD_ID: Identifier = 31;
+
         /// Get the AMQP class id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3802,7 +3980,7 @@ pub mod exchange {
         /// Get the AMQP method id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            31
+            Self::METHOD_ID
         }
     }
 
@@ -3817,7 +3995,7 @@ pub mod exchange {
         _: &'a BindOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(31)(input)?;
+            input = gen_id(BindOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -3837,6 +4015,9 @@ pub mod exchange {
     }
 
     impl Unbind {
+        /// The AMQP method id of unbind (Generated)
+        pub const METHOD_ID: Identifier = 40;
+
         /// Get the AMQP class id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3846,7 +4027,7 @@ pub mod exchange {
         /// Get the AMQP method id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            40
+            Self::METHOD_ID
         }
     }
 
@@ -3878,7 +4059,7 @@ pub mod exchange {
         move |mut input| {
             let mut flags_4 = AMQPFlags::default();
             flags_4.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(40)(input)?;
+            input = gen_id(Unbind::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.destination.as_str())(input)?;
             input = gen_short_string(method.source.as_str())(input)?;
@@ -3893,6 +4074,9 @@ pub mod exchange {
     pub struct UnbindOk {}
 
     impl UnbindOk {
+        /// The AMQP method id of unbind-ok (Generated)
+        pub const METHOD_ID: Identifier = 51;
+
         /// Get the AMQP class id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -3902,7 +4086,7 @@ pub mod exchange {
         /// Get the AMQP method id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            51
+            Self::METHOD_ID
         }
     }
 
@@ -3917,7 +4101,7 @@ pub mod exchange {
         _: &'a UnbindOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(51)(input)?;
+            input = gen_id(UnbindOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -3936,49 +4120,51 @@ pub mod queue {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Declare::METHOD_ID => context(
                             "parse_declare",
                             map(map(parse_declare, AMQPMethod::Declare), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        DeclareOk::METHOD_ID => context(
                             "parse_declare_ok",
                             map(map(parse_declare_ok, AMQPMethod::DeclareOk), Some),
                         )
                         .parse(i),
-                        20 => context("parse_bind", map(map(parse_bind, AMQPMethod::Bind), Some))
-                            .parse(i),
-                        21 => context(
+                        Bind::METHOD_ID => {
+                            context("parse_bind", map(map(parse_bind, AMQPMethod::Bind), Some))
+                                .parse(i)
+                        }
+                        BindOk::METHOD_ID => context(
                             "parse_bind_ok",
                             map(map(parse_bind_ok, AMQPMethod::BindOk), Some),
                         )
                         .parse(i),
-                        30 => context(
+                        Purge::METHOD_ID => context(
                             "parse_purge",
                             map(map(parse_purge, AMQPMethod::Purge), Some),
                         )
                         .parse(i),
-                        31 => context(
+                        PurgeOk::METHOD_ID => context(
                             "parse_purge_ok",
                             map(map(parse_purge_ok, AMQPMethod::PurgeOk), Some),
                         )
                         .parse(i),
-                        40 => context(
+                        Delete::METHOD_ID => context(
                             "parse_delete",
                             map(map(parse_delete, AMQPMethod::Delete), Some),
                         )
                         .parse(i),
-                        41 => context(
+                        DeleteOk::METHOD_ID => context(
                             "parse_delete_ok",
                             map(map(parse_delete_ok, AMQPMethod::DeleteOk), Some),
                         )
                         .parse(i),
-                        50 => context(
+                        Unbind::METHOD_ID => context(
                             "parse_unbind",
                             map(map(parse_unbind, AMQPMethod::Unbind), Some),
                         )
                         .parse(i),
-                        51 => context(
+                        UnbindOk::METHOD_ID => context(
                             "parse_unbind_ok",
                             map(map(parse_unbind_ok, AMQPMethod::UnbindOk), Some),
                         )
@@ -4056,6 +4242,9 @@ pub mod queue {
     }
 
     impl Declare {
+        /// The AMQP method id of declare (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for declare (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4065,7 +4254,7 @@ pub mod queue {
         /// Get the AMQP method id for declare (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -4104,7 +4293,7 @@ pub mod queue {
             flags_2.add_flag("exclusive".to_string(), method.exclusive);
             flags_2.add_flag("auto_delete".to_string(), method.auto_delete);
             flags_2.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(10)(input)?;
+            input = gen_id(Declare::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -4124,6 +4313,9 @@ pub mod queue {
     }
 
     impl DeclareOk {
+        /// The AMQP method id of declare-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4133,7 +4325,7 @@ pub mod queue {
         /// Get the AMQP method id for declare-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -4158,7 +4350,7 @@ pub mod queue {
         method: &'a DeclareOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(DeclareOk::METHOD_ID)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_long_uint(method.message_count)(input)?;
             input = gen_long_uint(method.consumer_count)(input)?;
@@ -4181,6 +4373,9 @@ pub mod queue {
     }
 
     impl Bind {
+        /// The AMQP method id of bind (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for bind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4190,7 +4385,7 @@ pub mod queue {
         /// Get the AMQP method id for bind (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -4222,7 +4417,7 @@ pub mod queue {
         move |mut input| {
             let mut flags_4 = AMQPFlags::default();
             flags_4.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(20)(input)?;
+            input = gen_id(Bind::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
@@ -4237,6 +4432,9 @@ pub mod queue {
     pub struct BindOk {}
 
     impl BindOk {
+        /// The AMQP method id of bind-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4246,7 +4444,7 @@ pub mod queue {
         /// Get the AMQP method id for bind-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -4261,7 +4459,7 @@ pub mod queue {
         _: &'a BindOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(21)(input)?;
+            input = gen_id(BindOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4275,6 +4473,9 @@ pub mod queue {
     }
 
     impl Purge {
+        /// The AMQP method id of purge (Generated)
+        pub const METHOD_ID: Identifier = 30;
+
         /// Get the AMQP class id for purge (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4284,7 +4485,7 @@ pub mod queue {
         /// Get the AMQP method id for purge (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            30
+            Self::METHOD_ID
         }
     }
 
@@ -4310,7 +4511,7 @@ pub mod queue {
         move |mut input| {
             let mut flags_2 = AMQPFlags::default();
             flags_2.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(30)(input)?;
+            input = gen_id(Purge::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -4325,6 +4526,9 @@ pub mod queue {
     }
 
     impl PurgeOk {
+        /// The AMQP method id of purge-ok (Generated)
+        pub const METHOD_ID: Identifier = 31;
+
         /// Get the AMQP class id for purge-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4334,7 +4538,7 @@ pub mod queue {
         /// Get the AMQP method id for purge-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            31
+            Self::METHOD_ID
         }
     }
 
@@ -4350,7 +4554,7 @@ pub mod queue {
         method: &'a PurgeOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(31)(input)?;
+            input = gen_id(PurgeOk::METHOD_ID)(input)?;
             input = gen_long_uint(method.message_count)(input)?;
             Ok(input)
         }
@@ -4369,6 +4573,9 @@ pub mod queue {
     }
 
     impl Delete {
+        /// The AMQP method id of delete (Generated)
+        pub const METHOD_ID: Identifier = 40;
+
         /// Get the AMQP class id for delete (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4378,7 +4585,7 @@ pub mod queue {
         /// Get the AMQP method id for delete (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            40
+            Self::METHOD_ID
         }
     }
 
@@ -4408,7 +4615,7 @@ pub mod queue {
             flags_2.add_flag("if_unused".to_string(), method.if_unused);
             flags_2.add_flag("if_empty".to_string(), method.if_empty);
             flags_2.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(40)(input)?;
+            input = gen_id(Delete::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_flags(&flags_2)(input)?;
@@ -4423,6 +4630,9 @@ pub mod queue {
     }
 
     impl DeleteOk {
+        /// The AMQP method id of delete-ok (Generated)
+        pub const METHOD_ID: Identifier = 41;
+
         /// Get the AMQP class id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4432,7 +4642,7 @@ pub mod queue {
         /// Get the AMQP method id for delete-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            41
+            Self::METHOD_ID
         }
     }
 
@@ -4448,7 +4658,7 @@ pub mod queue {
         method: &'a DeleteOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(41)(input)?;
+            input = gen_id(DeleteOk::METHOD_ID)(input)?;
             input = gen_long_uint(method.message_count)(input)?;
             Ok(input)
         }
@@ -4467,6 +4677,9 @@ pub mod queue {
     }
 
     impl Unbind {
+        /// The AMQP method id of unbind (Generated)
+        pub const METHOD_ID: Identifier = 50;
+
         /// Get the AMQP class id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4476,7 +4689,7 @@ pub mod queue {
         /// Get the AMQP method id for unbind (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            50
+            Self::METHOD_ID
         }
     }
 
@@ -4504,7 +4717,7 @@ pub mod queue {
         method: &'a Unbind,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(50)(input)?;
+            input = gen_id(Unbind::METHOD_ID)(input)?;
             input = gen_short_uint(0)(input)?;
             input = gen_short_string(method.queue.as_str())(input)?;
             input = gen_short_string(method.exchange.as_str())(input)?;
@@ -4518,6 +4731,9 @@ pub mod queue {
     pub struct UnbindOk {}
 
     impl UnbindOk {
+        /// The AMQP method id of unbind-ok (Generated)
+        pub const METHOD_ID: Identifier = 51;
+
         /// Get the AMQP class id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4527,7 +4743,7 @@ pub mod queue {
         /// Get the AMQP method id for unbind-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            51
+            Self::METHOD_ID
         }
     }
 
@@ -4542,7 +4758,7 @@ pub mod queue {
         _: &'a UnbindOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(51)(input)?;
+            input = gen_id(UnbindOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4561,32 +4777,32 @@ pub mod tx {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Select::METHOD_ID => context(
                             "parse_select",
                             map(map(parse_select, AMQPMethod::Select), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        SelectOk::METHOD_ID => context(
                             "parse_select_ok",
                             map(map(parse_select_ok, AMQPMethod::SelectOk), Some),
                         )
                         .parse(i),
-                        20 => context(
+                        Commit::METHOD_ID => context(
                             "parse_commit",
                             map(map(parse_commit, AMQPMethod::Commit), Some),
                         )
                         .parse(i),
-                        21 => context(
+                        CommitOk::METHOD_ID => context(
                             "parse_commit_ok",
                             map(map(parse_commit_ok, AMQPMethod::CommitOk), Some),
                         )
                         .parse(i),
-                        30 => context(
+                        Rollback::METHOD_ID => context(
                             "parse_rollback",
                             map(map(parse_rollback, AMQPMethod::Rollback), Some),
                         )
                         .parse(i),
-                        31 => context(
+                        RollbackOk::METHOD_ID => context(
                             "parse_rollback_ok",
                             map(map(parse_rollback_ok, AMQPMethod::RollbackOk), Some),
                         )
@@ -4637,6 +4853,9 @@ pub mod tx {
     pub struct Select {}
 
     impl Select {
+        /// The AMQP method id of select (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for select (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4646,7 +4865,7 @@ pub mod tx {
         /// Get the AMQP method id for select (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -4661,7 +4880,7 @@ pub mod tx {
         _: &'a Select,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(10)(input)?;
+            input = gen_id(Select::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4670,6 +4889,9 @@ pub mod tx {
     pub struct SelectOk {}
 
     impl SelectOk {
+        /// The AMQP method id of select-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4679,7 +4901,7 @@ pub mod tx {
         /// Get the AMQP method id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -4694,7 +4916,7 @@ pub mod tx {
         _: &'a SelectOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(SelectOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4703,6 +4925,9 @@ pub mod tx {
     pub struct Commit {}
 
     impl Commit {
+        /// The AMQP method id of commit (Generated)
+        pub const METHOD_ID: Identifier = 20;
+
         /// Get the AMQP class id for commit (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4712,7 +4937,7 @@ pub mod tx {
         /// Get the AMQP method id for commit (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            20
+            Self::METHOD_ID
         }
     }
 
@@ -4727,7 +4952,7 @@ pub mod tx {
         _: &'a Commit,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(20)(input)?;
+            input = gen_id(Commit::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4736,6 +4961,9 @@ pub mod tx {
     pub struct CommitOk {}
 
     impl CommitOk {
+        /// The AMQP method id of commit-ok (Generated)
+        pub const METHOD_ID: Identifier = 21;
+
         /// Get the AMQP class id for commit-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4745,7 +4973,7 @@ pub mod tx {
         /// Get the AMQP method id for commit-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            21
+            Self::METHOD_ID
         }
     }
 
@@ -4760,7 +4988,7 @@ pub mod tx {
         _: &'a CommitOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(21)(input)?;
+            input = gen_id(CommitOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4769,6 +4997,9 @@ pub mod tx {
     pub struct Rollback {}
 
     impl Rollback {
+        /// The AMQP method id of rollback (Generated)
+        pub const METHOD_ID: Identifier = 30;
+
         /// Get the AMQP class id for rollback (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4778,7 +5009,7 @@ pub mod tx {
         /// Get the AMQP method id for rollback (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            30
+            Self::METHOD_ID
         }
     }
 
@@ -4793,7 +5024,7 @@ pub mod tx {
         _: &'a Rollback,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(30)(input)?;
+            input = gen_id(Rollback::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4802,6 +5033,9 @@ pub mod tx {
     pub struct RollbackOk {}
 
     impl RollbackOk {
+        /// The AMQP method id of rollback-ok (Generated)
+        pub const METHOD_ID: Identifier = 31;
+
         /// Get the AMQP class id for rollback-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4811,7 +5045,7 @@ pub mod tx {
         /// Get the AMQP method id for rollback-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            31
+            Self::METHOD_ID
         }
     }
 
@@ -4826,7 +5060,7 @@ pub mod tx {
         _: &'a RollbackOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(31)(input)?;
+            input = gen_id(RollbackOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }
@@ -4845,12 +5079,12 @@ pub mod confirm {
             map_opt(
                 flat_map(parse_id, |id| {
                     move |i| match id {
-                        10 => context(
+                        Select::METHOD_ID => context(
                             "parse_select",
                             map(map(parse_select, AMQPMethod::Select), Some),
                         )
                         .parse(i),
-                        11 => context(
+                        SelectOk::METHOD_ID => context(
                             "parse_select_ok",
                             map(map(parse_select_ok, AMQPMethod::SelectOk), Some),
                         )
@@ -4892,6 +5126,9 @@ pub mod confirm {
     }
 
     impl Select {
+        /// The AMQP method id of select (Generated)
+        pub const METHOD_ID: Identifier = 10;
+
         /// Get the AMQP class id for select (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4901,7 +5138,7 @@ pub mod confirm {
         /// Get the AMQP method id for select (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            10
+            Self::METHOD_ID
         }
     }
 
@@ -4924,7 +5161,7 @@ pub mod confirm {
         move |mut input| {
             let mut flags_0 = AMQPFlags::default();
             flags_0.add_flag("nowait".to_string(), method.nowait);
-            input = gen_id(10)(input)?;
+            input = gen_id(Select::METHOD_ID)(input)?;
             input = gen_flags(&flags_0)(input)?;
             Ok(input)
         }
@@ -4934,6 +5171,9 @@ pub mod confirm {
     pub struct SelectOk {}
 
     impl SelectOk {
+        /// The AMQP method id of select-ok (Generated)
+        pub const METHOD_ID: Identifier = 11;
+
         /// Get the AMQP class id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_class_id(&self) -> Identifier {
@@ -4943,7 +5183,7 @@ pub mod confirm {
         /// Get the AMQP method id for select-ok (Generated)
         #[must_use]
         pub fn get_amqp_method_id(&self) -> Identifier {
-            11
+            Self::METHOD_ID
         }
     }
 
@@ -4958,7 +5198,7 @@ pub mod confirm {
         _: &'a SelectOk,
     ) -> impl SerializeFn<W> + 'a {
         move |mut input| {
-            input = gen_id(11)(input)?;
+            input = gen_id(SelectOk::METHOD_ID)(input)?;
             Ok(input)
         }
     }

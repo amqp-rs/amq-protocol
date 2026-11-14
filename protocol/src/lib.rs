@@ -27,6 +27,9 @@
 //! [`protocol::AMQPClass`] tells what the specification says of a method
 //! beyond its arguments: whether it is a synchronous request, whether content
 //! follows it, which peer may send it and whether it belongs to channel 0.
+//! The ids are constants: `CLASS_ID` in the module of each class, such as
+//! [`protocol::queue::CLASS_ID`], and `METHOD_ID` on each method, such as
+//! [`protocol::queue::Declare::METHOD_ID`].
 //!
 //! # Feature flags
 //!

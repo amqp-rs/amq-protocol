@@ -57,6 +57,13 @@ accessors: `is_synchronous`, `has_content`, `can_be_sent_by_client` and
 fields of codegen's `AMQPMethod`, and `is_channel0_only`, which the template
 derives from the class being `connection`, as the spec data has no field for it.
 
+Ids are generated as constants, so that a client names a method without a
+literal: `CLASS_ID` in the module of each class and the `METHOD_ID` associated
+constant of each method struct (`queue::CLASS_ID`, `queue::Declare::METHOD_ID`).
+The template writes each id once, in its constant, which the rest of the
+generated code names: the parsers, the serializers and the `AMQPClass`
+accessors.
+
 To update the checked-in fallback after changing the template or spec, run
 `./regen-code.sh` and commit `protocol/src/generated.rs`. The `codegen` feature
 regenerates Cargo's build output but does not refresh that fallback. The lint

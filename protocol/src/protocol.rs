@@ -196,12 +196,35 @@ mod test {
     }
 
     #[test]
+    fn method_ids_are_constants() {
+        assert_eq!(queue::Declare::METHOD_ID, 10);
+        assert_eq!(queue::DeclareOk::METHOD_ID, 11);
+        assert_eq!(queue::Delete::METHOD_ID, 40);
+        assert_eq!(basic::Publish::METHOD_ID, 40);
+        assert_eq!(connection::Tune::METHOD_ID, 30);
+        assert_eq!(
+            queue::Declare::default().get_amqp_method_id(),
+            queue::Declare::METHOD_ID
+        );
+        assert_eq!(
+            connection::TuneOk::default().get_amqp_method_id(),
+            connection::TuneOk::METHOD_ID
+        );
+
+        // They are the ids on the wire, after the class id
+        let delete = AMQPClass::Queue(queue::AMQPMethod::Delete(queue::Delete::default()));
+        let bytes = cookie_factory::gen_simple(gen_class(&delete), Vec::new()).unwrap();
+        assert_eq!(bytes[..2], queue::CLASS_ID.to_be_bytes());
+        assert_eq!(bytes[2..4], queue::Delete::METHOD_ID.to_be_bytes());
+    }
+
+    #[test]
     fn close_methods_convert_to_their_error_by_reference() {
         let close = channel::Close {
             reply_code: 404,
             reply_text: "NOT_FOUND - no queue 'missing'".into(),
             class_id: queue::CLASS_ID,
-            method_id: 10,
+            method_id: queue::Declare::METHOD_ID,
         };
         let error = AMQPError::try_from(&close).unwrap();
         assert_eq!(error.kind(), &AMQPErrorKind::Soft(AMQPSoftError::NOTFOUND));
