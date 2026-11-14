@@ -1,5 +1,5 @@
 use crate::{
-    frame::{AMQPFrame, ProtocolVersion},
+    frame::{AMQPFrame, METHOD_FRAME_OVERHEAD, ProtocolVersion},
     protocol::{basic::gen_properties, *},
     types::{generation::*, *},
 };
@@ -93,6 +93,33 @@ impl BackToTheBuffer for Discard {
 /// it cannot be sent ([`AMQPFrame::serialized_len`] does just that).
 pub fn serialized_len<F: SerializeFn<Discard>>(f: F) -> Result<u64, GenError> {
     f(Discard.into()).map(|context| context.position)
+}
+
+/// The length on the wire of the method frame that carries a method struct,
+/// such as [`queue::Declare`], measured from the serializer of that struct
+///
+/// `gen_method` is the generated serializer of a single method,
+/// [`queue::gen_declare`] for `queue.declare`, which writes the method id and
+/// the arguments: the frame adds [`METHOD_FRAME_OVERHEAD`] to them, the class
+/// id included.
+///
+/// The serializer of a class is not one to pass here: [`queue::gen_queue`],
+/// which takes a [`queue::AMQPMethod`], and [`gen_class`] write the class id
+/// themselves, and nothing tells the two kinds of serializer apart, so the
+/// result would be 2 bytes too long. [`AMQPFrame::serialized_len`] measures
+/// the frame of an [`AMQPClass`].
+///
+/// Fails as `gen_method` does, and as [`gen_frame`] does, with
+/// [`INVALID_LENGTH`], for a method that makes the payload of the frame
+/// longer than [`u32::MAX`] bytes.
+pub fn method_struct_frame_len<F: SerializeFn<Discard>>(gen_method: F) -> Result<u64, GenError> {
+    let method = serialized_len(gen_method)?;
+    // The class id and the method make the payload, whose size is a long uint
+    let max = u64::from(LongUInt::MAX) - size_of::<Identifier>() as u64;
+    if method > max {
+        return Err(GenError::CustomError(INVALID_LENGTH));
+    }
+    Ok(method + METHOD_FRAME_OVERHEAD as u64)
 }
 
 fn gen_protocol_header<W: Write>(version: ProtocolVersion) -> impl SerializeFn<W> {
@@ -202,22 +229,23 @@ mod test {
         assert_eq!(frame, expected);
     }
 
+    fn declare() -> queue::Declare {
+        let mut arguments = FieldTable::default();
+        arguments.insert("x-max-length".into(), AMQPValue::LongUInt(10));
+        queue::Declare {
+            queue: "some_queue".into(),
+            arguments,
+            ..Default::default()
+        }
+    }
+
     fn frames() -> Vec<AMQPFrame> {
         use crate::frame::AMQPContentHeader;
 
-        let mut arguments = FieldTable::default();
-        arguments.insert("x-max-length".into(), AMQPValue::LongUInt(10));
         vec![
             AMQPFrame::ProtocolHeader(ProtocolVersion::amqp_0_9_1()),
             AMQPFrame::Heartbeat,
-            AMQPFrame::Method(
-                1,
-                AMQPClass::Queue(queue::AMQPMethod::Declare(queue::Declare {
-                    queue: "some_queue".into(),
-                    arguments,
-                    ..Default::default()
-                })),
-            ),
+            AMQPFrame::Method(1, AMQPClass::Queue(queue::AMQPMethod::Declare(declare()))),
             AMQPFrame::Header(
                 1,
                 AMQPContentHeader {
@@ -256,6 +284,65 @@ mod test {
                 .unwrap(),
             (FRAME_OVERHEAD + 7) as u64
         );
+    }
+
+    #[test]
+    fn method_struct_frame_len_is_the_length_of_the_method_frame() {
+        assert_eq!(METHOD_FRAME_OVERHEAD, 10);
+
+        let declare = declare();
+        let frame = AMQPFrame::Method(
+            1,
+            AMQPClass::Queue(queue::AMQPMethod::Declare(declare.clone())),
+        );
+        let len = method_struct_frame_len(queue::gen_declare(&declare)).unwrap();
+        assert_eq!(len, frame.serialized_len().unwrap());
+        assert_eq!(
+            len,
+            serialized_len(queue::gen_declare(&declare)).unwrap() + METHOD_FRAME_OVERHEAD as u64
+        );
+
+        // A method without arguments: the frame header, both ids, the frame end
+        let commit = tx::Commit::default();
+        let frame = AMQPFrame::Method(1, AMQPClass::Tx(tx::AMQPMethod::Commit(commit.clone())));
+        assert_eq!(
+            method_struct_frame_len(tx::gen_commit(&commit)).unwrap(),
+            12
+        );
+        assert_eq!(frame.serialized_len().unwrap(), 12);
+    }
+
+    #[test]
+    fn method_struct_frame_len_fails_as_serializing_the_frame_does() {
+        let declare = queue::Declare {
+            queue: "a\0b".into(),
+            ..Default::default()
+        };
+        assert!(matches!(
+            method_struct_frame_len(queue::gen_declare(&declare)),
+            Err(GenError::CustomError(INVALID_VALUE))
+        ));
+
+        // The size of the payload, class id included, is a long uint
+        let method_of = |len: u64| {
+            method_struct_frame_len(move |mut x: WriteContext<Discard>| {
+                x.position += len;
+                Ok(x)
+            })
+        };
+        let longest = u64::from(u32::MAX) - 2;
+        assert_eq!(
+            method_of(longest).unwrap(),
+            u64::from(u32::MAX) + FRAME_OVERHEAD as u64
+        );
+        assert!(matches!(
+            method_of(longest + 1),
+            Err(GenError::CustomError(INVALID_LENGTH))
+        ));
+        assert!(matches!(
+            method_of(u64::MAX),
+            Err(GenError::CustomError(INVALID_LENGTH))
+        ));
     }
 
     #[test]

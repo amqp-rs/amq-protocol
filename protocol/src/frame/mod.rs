@@ -1,7 +1,7 @@
 mod structs;
 
 pub use self::{
-    generation::{Discard, gen_frame, serialized_len},
+    generation::{Discard, gen_frame, method_struct_frame_len, serialized_len},
     parsing::{frame_len, parse_frame},
     structs::*,
 };

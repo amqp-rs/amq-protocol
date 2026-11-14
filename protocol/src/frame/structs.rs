@@ -12,6 +12,13 @@ pub const FRAME_HEADER_SIZE: usize = 7;
 pub const FRAME_END_SIZE: usize = 1;
 /// What a frame adds to the size of its payload: its header and its end octet
 pub const FRAME_OVERHEAD: usize = FRAME_HEADER_SIZE + FRAME_END_SIZE;
+/// What a method frame adds to the size of its method, that is of the method
+/// id and the arguments, which is what the serializer of a single method
+/// writes ([queue::gen_declare] for `queue.declare`): [FRAME_OVERHEAD] and
+/// the class id that starts the payload. The serializer of a class
+/// ([queue::gen_queue], [gen_class]) writes that class id itself, so its
+/// frame only adds [FRAME_OVERHEAD].
+pub const METHOD_FRAME_OVERHEAD: usize = FRAME_OVERHEAD + size_of::<Identifier>();
 /// The size of the protocol header, which has neither the header nor the end
 /// octet of a frame
 pub const PROTOCOL_HEADER_SIZE: usize = 8;

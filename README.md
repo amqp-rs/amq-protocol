@@ -138,7 +138,12 @@ The `frame` module carries the frame geometry a client needs to respect the
 negotiated maximum frame size: `FRAME_OVERHEAD` (the 7-byte header and the end
 octet), `frame_len` to learn the length of an incoming frame from its first 7
 bytes, and `AMQPFrame::serialized_len` (or `serialized_len` for any
-serializer) to measure without allocating.
+serializer) to measure without allocating. `method_struct_frame_len` gives
+the length of the frame of a method struct from the serializer of that struct
+alone, such as `queue::gen_declare`: `METHOD_FRAME_OVERHEAD` counts the class
+id that precedes the method along with the frame's own bytes. The serializer
+of a class, such as `queue::gen_queue`, writes the class id itself and is not
+one to pass there.
 
 `AMQPUri` implements the RabbitMQ URI spec with one leniency: an unescaped `/`
 in the virtual host is kept, so `amqp://host/a/b` connects to the `a/b` virtual

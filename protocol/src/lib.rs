@@ -23,6 +23,9 @@
 //! [`frame::FRAME_OVERHEAD`], [`frame::frame_len`] for the length of an
 //! incoming frame from its first bytes, and
 //! [`frame::AMQPFrame::serialized_len`] to measure a frame without a buffer.
+//! [`frame::method_struct_frame_len`] measures the frame of a method struct
+//! from the serializer of that struct, which [`frame::METHOD_FRAME_OVERHEAD`]
+//! bytes surround.
 //!
 //! [`protocol::AMQPClass`] tells what the specification says of a method
 //! beyond its arguments: whether it is a synchronous request, whether content
