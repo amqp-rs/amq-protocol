@@ -12,7 +12,7 @@
 //! Provides [`AMQPUriTcpExt`], a trait that extends [`AMQPUri`] with a
 //! [`connect`](AMQPUriTcpExt::connect) method that opens a
 //! [`TcpStream`] — with or without TLS — according to
-//! the URI scheme and the active runtime/TLS feature flags.
+//! the URI scheme and the active TLS feature flags.
 //!
 //! Connecting to an `amqps://` URI returns an `Unsupported` error before
 //! opening a socket when tcp-stream has no TLS backend for it: a blocking one
@@ -22,7 +22,7 @@
 //!
 //! # Feature flags
 //!
-//! ## Async runtime (pick at most one)
+//! ## Async runtimes (enable the runtimes your application uses)
 //!
 //! | Flag | Notes |
 //! |------|-------|
@@ -30,14 +30,20 @@
 //! | `smol` | Uses the smol executor |
 //! | `async-global-executor` | Uses async-global-executor |
 //!
-//! ## TLS backend (pick at most one; `rustls` is the default)
+//! Runtime features can be combined. Async connection methods use the runtime
+//! supplied by the caller; features do not choose it implicitly.
+//!
+//! ## TLS backend (the first one enabled is used; `rustls` is the default)
 //!
 //! | Flag | Notes |
 //! |------|-------|
 //! | `rustls` *(default)* | TLS via rustls |
-//! | `native-tls` | TLS via the platform's native library |
 //! | `openssl` | TLS via OpenSSL |
 //! | `vendored-openssl` | `openssl`, with OpenSSL built from source |
+//! | `native-tls` | TLS via the platform's native library |
+//!
+//! An `amqps://` URI is upgraded with the first backend of this table that is
+//! enabled; the certificate store features below select rustls as well.
 //!
 //! ## Rustls certificate store (only when `rustls` is active)
 //!
@@ -54,6 +60,12 @@
 //! |------|-------|
 //! | `rustls--aws_lc_rs` *(default)* | Uses aws-lc-rs |
 //! | `rustls--ring` | Uses ring (more portable) |
+//!
+//! ## Miscellaneous
+//!
+//! | Flag | Notes |
+//! |------|-------|
+//! | `hickory-dns` | Use hickory-dns for name resolution |
 
 use amq_protocol_uri::{AMQPScheme, AMQPUri};
 use async_rs::{Runtime, traits::*};

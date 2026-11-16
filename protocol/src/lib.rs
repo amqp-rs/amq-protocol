@@ -41,9 +41,9 @@
 //!
 //! # Feature flags
 //!
-//! ## Async runtime (pick at most one)
+//! ## Async runtimes (enable the runtimes your application uses)
 //!
-//! No runtime is enabled by default; select one for async TCP connections.
+//! No runtime is enabled by default.
 //!
 //! | Flag | Notes |
 //! |------|-------|
@@ -51,14 +51,20 @@
 //! | `smol` | Uses the smol executor |
 //! | `async-global-executor` | Uses async-global-executor |
 //!
-//! ## TLS backend (pick at most one; `rustls` is the default)
+//! Runtime features can be combined. Async connection methods use the runtime
+//! supplied by the caller; features do not choose it implicitly.
+//!
+//! ## TLS backend (the first one enabled is used; `rustls` is the default)
 //!
 //! | Flag | Notes |
 //! |------|-------|
 //! | `rustls` *(default)* | TLS via rustls |
-//! | `native-tls` | TLS via the platform's native library |
 //! | `openssl` | TLS via OpenSSL |
 //! | `vendored-openssl` | `openssl`, with OpenSSL built from source |
+//! | `native-tls` | TLS via the platform's native library |
+//!
+//! An `amqps://` URI is upgraded with the first backend of this table that is
+//! enabled; the certificate store features below select rustls as well.
 //!
 //! ## Rustls certificate store (only when `rustls` is active)
 //!

@@ -30,11 +30,10 @@ subset of the functionality.
 
 ## Feature flags
 
-### Async runtime (pick at most one)
+### Async runtimes (enable the runtimes your application uses)
 
-The main `amq-protocol` crate does not enable a runtime by default. Select one
-when using async TCP connections. The standalone `amq-protocol-tcp` crate
-defaults to `tokio`.
+The main `amq-protocol` crate does not enable a runtime by default. The
+standalone `amq-protocol-tcp` crate defaults to `tokio`.
 
 | Flag | Notes |
 |------|-------|
@@ -42,19 +41,24 @@ defaults to `tokio`.
 | `smol` | Uses the smol executor |
 | `async-global-executor` | Uses async-global-executor |
 
-### TLS backend (pick at most one)
+Runtime features can be combined. Async connection methods use the runtime
+supplied by the caller; features do not choose it implicitly.
+
+### TLS backend (the first one enabled is used; `rustls` is the default)
 
 | Flag | Notes |
 |------|-------|
 | `rustls` *(default)* | TLS via rustls |
-| `native-tls` | TLS via the platform's native library |
 | `openssl` | TLS via OpenSSL |
 | `vendored-openssl` | `openssl`, with OpenSSL built from source |
+| `native-tls` | TLS via the platform's native library |
 
+An `amqps://` URI is upgraded with the first backend of this table that is
+enabled; the certificate store features below select rustls as well.
 Without a TLS backend, connecting to an `amqps://` URI fails before a socket
 is opened. A backend that another crate enables on `tcp-stream` counts too.
 
-### Rustls certificate store (when `rustls` is active)
+### Rustls certificate store (only when `rustls` is active)
 
 | Flag | Notes |
 |------|-------|
@@ -63,12 +67,12 @@ is opened. A backend that another crate enables on `tcp-stream` counts too.
 | `rustls-webpki-roots-certs` | Uses the webpki bundled root set |
 | `rustls-webpki-root-certs` | Alias of `rustls-webpki-roots-certs`: the name `lapin` and `tcp-stream` use |
 
-### Rustls crypto provider (at least one required)
+### Rustls crypto provider (at least one must be enabled)
 
 | Flag | Notes |
 |------|-------|
 | `rustls--aws_lc_rs` *(default)* | Uses aws-lc-rs |
-| `rustls--ring` | Uses ring (more portable, e.g. builds on Windows) |
+| `rustls--ring` | Uses ring (more portable) |
 
 ### Miscellaneous
 
@@ -76,7 +80,7 @@ is opened. A backend that another crate enables on `tcp-stream` counts too.
 |------|-------|
 | `codegen` | Force protocol code regeneration at build time |
 | `verbose-errors` | More detailed AMQP parser error messages |
-| `hickory-dns` | Hickory DNS resolver (avoids spurious network hangs) |
+| `hickory-dns` | Use hickory-dns for name resolution |
 
 ## Example
 
