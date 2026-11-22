@@ -38,6 +38,8 @@ vendored-openssl          = ["openssl", "tcp-stream/vendored-openssl"]
 # See https://docs.rs/rustls/latest/rustls/#crate-features. for more info
 rustls--aws_lc_rs         = ["tcp-stream/rustls--aws_lc_rs"] # default, but doesn't build everywhere
 rustls--ring              = ["tcp-stream/rustls--ring"] # more compatible, (e.g., easily builds on Windows)
+rustls-aws-lc-rs          = ["rustls--aws_lc_rs"] # the name the next majors of lapin and tcp-stream use
+rustls-ring               = ["rustls--ring"] # the name the next majors of lapin and tcp-stream use
 
 [dependencies]
 cfg-if = "^1.0"

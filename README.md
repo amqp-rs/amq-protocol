@@ -75,6 +75,8 @@ is opened. A backend that another crate enables on `tcp-stream` counts too.
 |------|-------|
 | `rustls--aws_lc_rs` *(default)* | Uses aws-lc-rs |
 | `rustls--ring` | Uses ring (more portable) |
+| `rustls-aws-lc-rs` | Alias of `rustls--aws_lc_rs`: the name the next majors of `lapin` and `tcp-stream` use |
+| `rustls-ring` | Alias of `rustls--ring`: the name the next majors of `lapin` and `tcp-stream` use |
 
 ### Miscellaneous
 

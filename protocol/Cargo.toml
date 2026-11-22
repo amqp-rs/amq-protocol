@@ -42,6 +42,8 @@ verbose-errors            = ["amq-protocol-types/verbose-errors"]
 # See https://docs.rs/rustls/latest/rustls/#crate-features. for more info
 rustls--aws_lc_rs         = ["amq-protocol-tcp/rustls--aws_lc_rs"] # default, but doesn't build everywhere
 rustls--ring              = ["amq-protocol-tcp/rustls--ring"] # more compatible, (e.g., easily builds on Windows)
+rustls-aws-lc-rs          = ["rustls--aws_lc_rs"] # the name the next majors of lapin and tcp-stream use
+rustls-ring               = ["rustls--ring"] # the name the next majors of lapin and tcp-stream use
 
 [build-dependencies.amq-protocol-codegen]
 version  = "=10.8.0"

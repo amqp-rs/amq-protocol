@@ -77,7 +77,7 @@ produces, and builds with the `codegen` feature and a custom codegen location.
 
 - **Async runtime** (combinable; async connections use the runtime the caller passes): `tokio`, `smol`, `async-global-executor`. The main crate enables none by default; the standalone `tcp` crate defaults to `tokio`.
 - **TLS backend** (the first one enabled in this order is used): `rustls` (default), `openssl` (`vendored-openssl` builds OpenSSL from source and enables `openssl`), `native-tls`. A cert store feature selects rustls as well.
-- **rustls crypto provider** (at least one required): `rustls--aws_lc_rs` (default), `rustls--ring`
+- **rustls crypto provider** (at least one required): `rustls--aws_lc_rs` (default), `rustls--ring` (aliases: `rustls-aws-lc-rs` and `rustls-ring`, the names the next majors of `lapin` and `tcp-stream` use)
 - **TLS cert store** (for rustls): `rustls-platform-verifier` (default, enabled transitively by `rustls`), `rustls-native-certs`, `rustls-webpki-roots-certs` (alias: `rustls-webpki-root-certs`, the name `lapin` and `tcp-stream` use)
 - **DNS:** `hickory-dns`
 - **Parser errors:** `verbose-errors`
