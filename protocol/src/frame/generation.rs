@@ -12,7 +12,6 @@ use std::io::{self, Write};
 /// refused with `GenError::CustomError(INVALID_FRAME)`. Method arguments,
 /// content properties and bodies fail with the codes of the serializers in
 /// [`crate::types::generation`].
-#[must_use]
 pub fn gen_frame<'a, W: Write + BackToTheBuffer + 'a>(
     frame: &'a AMQPFrame,
 ) -> impl SerializeFn<W> + 'a {

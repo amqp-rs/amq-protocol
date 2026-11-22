@@ -126,7 +126,6 @@ pub fn parse_class<I: ParsableInput>(i: I) -> ParserResult<I, AMQPClass> {
 }
 
 /// Serialize an AMQP class
-#[must_use]
 pub fn gen_class<'a, W: Write + BackToTheBuffer + 'a>(class: &'a AMQPClass) -> impl SerializeFn<W> + 'a {
     move |input| match *class {
         {{#each protocol.classes as |class| ~}}
@@ -249,7 +248,6 @@ pub mod {{snake class.name}} {
     }
 
     /// Serialize {{class.name}} (Generated)
-    #[must_use]
     pub fn gen_{{snake class.name false}}<'a, W: Write + BackToTheBuffer + 'a>(method: &'a AMQPMethod) -> impl SerializeFn<W> + 'a {
         cookie_factory::sequence::pair(
             gen_id(CLASS_ID),
@@ -369,7 +367,6 @@ pub mod {{snake class.name}} {
     }
 
     /// Serialize {{method.name}} (Generated)
-    #[must_use]
     pub fn gen_{{snake method.name false}}<'a, W: Write + BackToTheBuffer + 'a>({{#if method.arguments ~}}{{#if method.ignore_args ~}}_{{/if ~}}method{{else}}_{{/if ~}}: &'a {{camel method.name}}) -> impl SerializeFn<W> + 'a {
         move |mut input| {
             {{#each_argument method.arguments as |argument| ~}}
@@ -444,7 +441,6 @@ pub mod {{snake class.name}} {
     }
 
     /// Serialize {{class.name}} properties (Generated)
-    #[must_use]
     pub fn gen_properties<'a, W: Write + BackToTheBuffer + 'a>(props: &'a AMQPProperties) -> impl SerializeFn<W> + 'a {
         cookie_factory::sequence::pair(
             gen_short_uint(props.bitmask()),

@@ -250,7 +250,6 @@ pub fn parse_class<I: ParsableInput>(i: I) -> ParserResult<I, AMQPClass> {
 }
 
 /// Serialize an AMQP class
-#[must_use]
 pub fn gen_class<'a, W: Write + BackToTheBuffer + 'a>(
     class: &'a AMQPClass,
 ) -> impl SerializeFn<W> + 'a {
@@ -820,7 +819,6 @@ pub mod basic {
     }
 
     /// Serialize basic (Generated)
-    #[must_use]
     pub fn gen_basic<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -928,7 +926,6 @@ pub mod basic {
     }
 
     /// Serialize qos (Generated)
-    #[must_use]
     pub fn gen_qos<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Qos,
     ) -> impl SerializeFn<W> + 'a {
@@ -969,7 +966,6 @@ pub mod basic {
     }
 
     /// Serialize qos-ok (Generated)
-    #[must_use]
     pub fn gen_qos_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a QosOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -1036,7 +1032,6 @@ pub mod basic {
     }
 
     /// Serialize consume (Generated)
-    #[must_use]
     pub fn gen_consume<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Consume,
     ) -> impl SerializeFn<W> + 'a {
@@ -1086,7 +1081,6 @@ pub mod basic {
     }
 
     /// Serialize consume-ok (Generated)
-    #[must_use]
     pub fn gen_consume_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a ConsumeOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -1136,7 +1130,6 @@ pub mod basic {
     }
 
     /// Serialize cancel (Generated)
-    #[must_use]
     pub fn gen_cancel<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Cancel,
     ) -> impl SerializeFn<W> + 'a {
@@ -1180,7 +1173,6 @@ pub mod basic {
     }
 
     /// Serialize cancel-ok (Generated)
-    #[must_use]
     pub fn gen_cancel_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a CancelOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -1238,7 +1230,6 @@ pub mod basic {
     }
 
     /// Serialize publish (Generated)
-    #[must_use]
     pub fn gen_publish<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Publish,
     ) -> impl SerializeFn<W> + 'a {
@@ -1302,7 +1293,6 @@ pub mod basic {
     }
 
     /// Serialize return (Generated)
-    #[must_use]
     pub fn gen_return<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Return,
     ) -> impl SerializeFn<W> + 'a {
@@ -1367,7 +1357,6 @@ pub mod basic {
     }
 
     /// Serialize deliver (Generated)
-    #[must_use]
     pub fn gen_deliver<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Deliver,
     ) -> impl SerializeFn<W> + 'a {
@@ -1424,7 +1413,6 @@ pub mod basic {
     }
 
     /// Serialize get (Generated)
-    #[must_use]
     pub fn gen_get<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Get,
     ) -> impl SerializeFn<W> + 'a {
@@ -1490,7 +1478,6 @@ pub mod basic {
     }
 
     /// Serialize get-ok (Generated)
-    #[must_use]
     pub fn gen_get_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a GetOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -1534,7 +1521,6 @@ pub mod basic {
     }
 
     /// Serialize get-empty (Generated)
-    #[must_use]
     pub fn gen_get_empty<'a, W: Write + BackToTheBuffer + 'a>(
         _method: &'a GetEmpty,
     ) -> impl SerializeFn<W> + 'a {
@@ -1584,7 +1570,6 @@ pub mod basic {
     }
 
     /// Serialize ack (Generated)
-    #[must_use]
     pub fn gen_ack<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Ack,
     ) -> impl SerializeFn<W> + 'a {
@@ -1637,7 +1622,6 @@ pub mod basic {
     }
 
     /// Serialize reject (Generated)
-    #[must_use]
     pub fn gen_reject<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Reject,
     ) -> impl SerializeFn<W> + 'a {
@@ -1686,7 +1670,6 @@ pub mod basic {
     }
 
     /// Serialize recover-async (Generated)
-    #[must_use]
     pub fn gen_recover_async<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a RecoverAsync,
     ) -> impl SerializeFn<W> + 'a {
@@ -1734,7 +1717,6 @@ pub mod basic {
     }
 
     /// Serialize recover (Generated)
-    #[must_use]
     pub fn gen_recover<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Recover,
     ) -> impl SerializeFn<W> + 'a {
@@ -1773,7 +1755,6 @@ pub mod basic {
     }
 
     /// Serialize recover-ok (Generated)
-    #[must_use]
     pub fn gen_recover_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a RecoverOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -1825,7 +1806,6 @@ pub mod basic {
     }
 
     /// Serialize nack (Generated)
-    #[must_use]
     pub fn gen_nack<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Nack,
     ) -> impl SerializeFn<W> + 'a {
@@ -2171,7 +2151,6 @@ pub mod basic {
     }
 
     /// Serialize basic properties (Generated)
-    #[must_use]
     pub fn gen_properties<'a, W: Write + BackToTheBuffer + 'a>(
         props: &'a AMQPProperties,
     ) -> impl SerializeFn<W> + 'a {
@@ -2317,7 +2296,6 @@ pub mod connection {
     }
 
     /// Serialize connection (Generated)
-    #[must_use]
     pub fn gen_connection<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -2426,7 +2404,6 @@ pub mod connection {
     }
 
     /// Serialize start (Generated)
-    #[must_use]
     pub fn gen_start<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Start,
     ) -> impl SerializeFn<W> + 'a {
@@ -2499,7 +2476,6 @@ pub mod connection {
     }
 
     /// Serialize start-ok (Generated)
-    #[must_use]
     pub fn gen_start_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a StartOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -2543,7 +2519,6 @@ pub mod connection {
     }
 
     /// Serialize secure (Generated)
-    #[must_use]
     pub fn gen_secure<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Secure,
     ) -> impl SerializeFn<W> + 'a {
@@ -2592,7 +2567,6 @@ pub mod connection {
     }
 
     /// Serialize secure-ok (Generated)
-    #[must_use]
     pub fn gen_secure_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a SecureOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -2646,7 +2620,6 @@ pub mod connection {
     }
 
     /// Serialize tune (Generated)
-    #[must_use]
     pub fn gen_tune<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Tune,
     ) -> impl SerializeFn<W> + 'a {
@@ -2702,7 +2675,6 @@ pub mod connection {
     }
 
     /// Serialize tune-ok (Generated)
-    #[must_use]
     pub fn gen_tune_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a TuneOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -2747,7 +2719,6 @@ pub mod connection {
     }
 
     /// Serialize open (Generated)
-    #[must_use]
     pub fn gen_open<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Open,
     ) -> impl SerializeFn<W> + 'a {
@@ -2789,7 +2760,6 @@ pub mod connection {
     }
 
     /// Serialize open-ok (Generated)
-    #[must_use]
     pub fn gen_open_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _method: &'a OpenOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -2847,7 +2817,6 @@ pub mod connection {
     }
 
     /// Serialize close (Generated)
-    #[must_use]
     pub fn gen_close<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Close,
     ) -> impl SerializeFn<W> + 'a {
@@ -2887,7 +2856,6 @@ pub mod connection {
     }
 
     /// Serialize close-ok (Generated)
-    #[must_use]
     pub fn gen_close_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a CloseOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -2927,7 +2895,6 @@ pub mod connection {
     }
 
     /// Serialize blocked (Generated)
-    #[must_use]
     pub fn gen_blocked<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Blocked,
     ) -> impl SerializeFn<W> + 'a {
@@ -2964,7 +2931,6 @@ pub mod connection {
     }
 
     /// Serialize unblocked (Generated)
-    #[must_use]
     pub fn gen_unblocked<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a Unblocked,
     ) -> impl SerializeFn<W> + 'a {
@@ -3016,7 +2982,6 @@ pub mod connection {
     }
 
     /// Serialize update-secret (Generated)
-    #[must_use]
     pub fn gen_update_secret<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a UpdateSecret,
     ) -> impl SerializeFn<W> + 'a {
@@ -3054,7 +3019,6 @@ pub mod connection {
     }
 
     /// Serialize update-secret-ok (Generated)
-    #[must_use]
     pub fn gen_update_secret_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a UpdateSecretOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3116,7 +3080,6 @@ pub mod channel {
     }
 
     /// Serialize channel (Generated)
-    #[must_use]
     pub fn gen_channel<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -3175,7 +3138,6 @@ pub mod channel {
     }
 
     /// Serialize open (Generated)
-    #[must_use]
     pub fn gen_open<'a, W: Write + BackToTheBuffer + 'a>(
         _method: &'a Open,
     ) -> impl SerializeFn<W> + 'a {
@@ -3213,7 +3175,6 @@ pub mod channel {
     }
 
     /// Serialize open-ok (Generated)
-    #[must_use]
     pub fn gen_open_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _method: &'a OpenOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3259,7 +3220,6 @@ pub mod channel {
     }
 
     /// Serialize flow (Generated)
-    #[must_use]
     pub fn gen_flow<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Flow,
     ) -> impl SerializeFn<W> + 'a {
@@ -3307,7 +3267,6 @@ pub mod channel {
     }
 
     /// Serialize flow-ok (Generated)
-    #[must_use]
     pub fn gen_flow_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a FlowOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3367,7 +3326,6 @@ pub mod channel {
     }
 
     /// Serialize close (Generated)
-    #[must_use]
     pub fn gen_close<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Close,
     ) -> impl SerializeFn<W> + 'a {
@@ -3407,7 +3365,6 @@ pub mod channel {
     }
 
     /// Serialize close-ok (Generated)
-    #[must_use]
     pub fn gen_close_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a CloseOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3451,7 +3408,6 @@ pub mod access {
     }
 
     /// Serialize access (Generated)
-    #[must_use]
     pub fn gen_access<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -3522,7 +3478,6 @@ pub mod access {
     }
 
     /// Serialize request (Generated)
-    #[must_use]
     pub fn gen_request<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Request,
     ) -> impl SerializeFn<W> + 'a {
@@ -3567,7 +3522,6 @@ pub mod access {
     }
 
     /// Serialize request-ok (Generated)
-    #[must_use]
     pub fn gen_request_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _method: &'a RequestOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3641,7 +3595,6 @@ pub mod exchange {
     }
 
     /// Serialize exchange (Generated)
-    #[must_use]
     pub fn gen_exchange<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -3742,7 +3695,6 @@ pub mod exchange {
     }
 
     /// Serialize declare (Generated)
-    #[must_use]
     pub fn gen_declare<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Declare,
     ) -> impl SerializeFn<W> + 'a {
@@ -3789,7 +3741,6 @@ pub mod exchange {
     }
 
     /// Serialize declare-ok (Generated)
-    #[must_use]
     pub fn gen_declare_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a DeclareOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3842,7 +3793,6 @@ pub mod exchange {
     }
 
     /// Serialize delete (Generated)
-    #[must_use]
     pub fn gen_delete<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Delete,
     ) -> impl SerializeFn<W> + 'a {
@@ -3884,7 +3834,6 @@ pub mod exchange {
     }
 
     /// Serialize delete-ok (Generated)
-    #[must_use]
     pub fn gen_delete_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a DeleteOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -3946,7 +3895,6 @@ pub mod exchange {
     }
 
     /// Serialize bind (Generated)
-    #[must_use]
     pub fn gen_bind<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Bind,
     ) -> impl SerializeFn<W> + 'a {
@@ -3990,7 +3938,6 @@ pub mod exchange {
     }
 
     /// Serialize bind-ok (Generated)
-    #[must_use]
     pub fn gen_bind_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a BindOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4052,7 +3999,6 @@ pub mod exchange {
     }
 
     /// Serialize unbind (Generated)
-    #[must_use]
     pub fn gen_unbind<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Unbind,
     ) -> impl SerializeFn<W> + 'a {
@@ -4096,7 +4042,6 @@ pub mod exchange {
     }
 
     /// Serialize unbind-ok (Generated)
-    #[must_use]
     pub fn gen_unbind_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a UnbindOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4179,7 +4124,6 @@ pub mod queue {
     }
 
     /// Serialize queue (Generated)
-    #[must_use]
     pub fn gen_queue<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -4282,7 +4226,6 @@ pub mod queue {
     }
 
     /// Serialize declare (Generated)
-    #[must_use]
     pub fn gen_declare<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Declare,
     ) -> impl SerializeFn<W> + 'a {
@@ -4345,7 +4288,6 @@ pub mod queue {
     }
 
     /// Serialize declare-ok (Generated)
-    #[must_use]
     pub fn gen_declare_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a DeclareOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4410,7 +4352,6 @@ pub mod queue {
     }
 
     /// Serialize bind (Generated)
-    #[must_use]
     pub fn gen_bind<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Bind,
     ) -> impl SerializeFn<W> + 'a {
@@ -4454,7 +4395,6 @@ pub mod queue {
     }
 
     /// Serialize bind-ok (Generated)
-    #[must_use]
     pub fn gen_bind_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a BindOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4504,7 +4444,6 @@ pub mod queue {
     }
 
     /// Serialize purge (Generated)
-    #[must_use]
     pub fn gen_purge<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Purge,
     ) -> impl SerializeFn<W> + 'a {
@@ -4549,7 +4488,6 @@ pub mod queue {
     }
 
     /// Serialize purge-ok (Generated)
-    #[must_use]
     pub fn gen_purge_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a PurgeOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4606,7 +4544,6 @@ pub mod queue {
     }
 
     /// Serialize delete (Generated)
-    #[must_use]
     pub fn gen_delete<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Delete,
     ) -> impl SerializeFn<W> + 'a {
@@ -4653,7 +4590,6 @@ pub mod queue {
     }
 
     /// Serialize delete-ok (Generated)
-    #[must_use]
     pub fn gen_delete_ok<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a DeleteOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4712,7 +4648,6 @@ pub mod queue {
     }
 
     /// Serialize unbind (Generated)
-    #[must_use]
     pub fn gen_unbind<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Unbind,
     ) -> impl SerializeFn<W> + 'a {
@@ -4753,7 +4688,6 @@ pub mod queue {
     }
 
     /// Serialize unbind-ok (Generated)
-    #[must_use]
     pub fn gen_unbind_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a UnbindOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4817,7 +4751,6 @@ pub mod tx {
     }
 
     /// Serialize tx (Generated)
-    #[must_use]
     pub fn gen_tx<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -4875,7 +4808,6 @@ pub mod tx {
     }
 
     /// Serialize select (Generated)
-    #[must_use]
     pub fn gen_select<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a Select,
     ) -> impl SerializeFn<W> + 'a {
@@ -4911,7 +4843,6 @@ pub mod tx {
     }
 
     /// Serialize select-ok (Generated)
-    #[must_use]
     pub fn gen_select_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a SelectOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -4947,7 +4878,6 @@ pub mod tx {
     }
 
     /// Serialize commit (Generated)
-    #[must_use]
     pub fn gen_commit<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a Commit,
     ) -> impl SerializeFn<W> + 'a {
@@ -4983,7 +4913,6 @@ pub mod tx {
     }
 
     /// Serialize commit-ok (Generated)
-    #[must_use]
     pub fn gen_commit_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a CommitOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -5019,7 +4948,6 @@ pub mod tx {
     }
 
     /// Serialize rollback (Generated)
-    #[must_use]
     pub fn gen_rollback<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a Rollback,
     ) -> impl SerializeFn<W> + 'a {
@@ -5055,7 +4983,6 @@ pub mod tx {
     }
 
     /// Serialize rollback-ok (Generated)
-    #[must_use]
     pub fn gen_rollback_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a RollbackOk,
     ) -> impl SerializeFn<W> + 'a {
@@ -5099,7 +5026,6 @@ pub mod confirm {
     }
 
     /// Serialize confirm (Generated)
-    #[must_use]
     pub fn gen_confirm<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a AMQPMethod,
     ) -> impl SerializeFn<W> + 'a {
@@ -5154,7 +5080,6 @@ pub mod confirm {
     }
 
     /// Serialize select (Generated)
-    #[must_use]
     pub fn gen_select<'a, W: Write + BackToTheBuffer + 'a>(
         method: &'a Select,
     ) -> impl SerializeFn<W> + 'a {
@@ -5193,7 +5118,6 @@ pub mod confirm {
     }
 
     /// Serialize select-ok (Generated)
-    #[must_use]
     pub fn gen_select_ok<'a, W: Write + BackToTheBuffer + 'a>(
         _: &'a SelectOk,
     ) -> impl SerializeFn<W> + 'a {
