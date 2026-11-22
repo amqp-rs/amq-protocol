@@ -14,6 +14,8 @@ This workspace provides the low-level AMQP 0-9-1 building blocks used by
 [lapin](https://docs.rs/lapin). It is split into focused sub-crates that can
 also be used independently.
 
+The minimum supported Rust version is 1.91.
+
 ## Crates in this workspace
 
 | Crate | docs.rs | Purpose |

@@ -25,7 +25,8 @@ cargo build -p amq-protocol --features codegen
 ./regen-code.sh
 ```
 
-Minimum supported Rust version: **1.91.0** (edition 2024).
+Minimum supported Rust version: **1.91.0** (edition 2024). The README states
+it too.
 
 ## Workspace Structure
 
