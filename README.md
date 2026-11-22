@@ -1,7 +1,7 @@
 <div align="center">
 
 [![API Docs](https://docs.rs/amq-protocol/badge.svg)](https://docs.rs/amq-protocol)
-[![Build status](https://github.com/amqp-rs/amq-protocol/workflows/Build%20and%20test/badge.svg)](https://github.com/amqp-rs/amq-protocol/actions)
+[![Build status](https://github.com/amqp-rs/amq-protocol/actions/workflows/build-and-test.yaml/badge.svg)](https://github.com/amqp-rs/amq-protocol/actions/workflows/build-and-test.yaml)
 [![Downloads](https://img.shields.io/crates/d/amq-protocol.svg)](https://crates.io/crates/amq-protocol)
 [![Dependency Status](https://deps.rs/repo/github/amqp-rs/amq-protocol/status.svg)](https://deps.rs/repo/github/amqp-rs/amq-protocol)
 [![LICENSE](https://img.shields.io/crates/l/amq-protocol)](LICENSE)
