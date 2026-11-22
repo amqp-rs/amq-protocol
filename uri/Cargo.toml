@@ -17,12 +17,12 @@ version.workspace = true
 name = "amq_protocol_uri"
 
 [dependencies.amq-protocol-types]
-version = "=10.7.0"
+version = "=10.8.0"
 path    = "../types"
 
 [dependencies]
-percent-encoding = "^2.3.1"
-url              = "^2.5.4"
+percent-encoding = "^2.3.2"
+url              = "^2.5.9"
 
 [package.metadata.docs.rs]
 all-features = true
