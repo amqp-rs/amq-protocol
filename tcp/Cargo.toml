@@ -45,7 +45,7 @@ rustls-ring               = ["rustls--ring"] # the name the next majors of lapin
 cfg-if = "^1.0"
 
 [dependencies.amq-protocol-uri]
-version = "=10.8.0"
+version = "=10.9.0"
 path    = "../uri"
 
 [dependencies.async-rs]
