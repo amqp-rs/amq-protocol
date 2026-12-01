@@ -2,7 +2,7 @@ use crate::{flags::*, types::*, value::*};
 use nom::{
     self, Parser,
     bytes::streaming::take,
-    combinator::{all_consuming, complete, flat_map, map, map_opt, map_parser, map_res},
+    combinator::{all_consuming, complete, flat_map, map, map_opt, map_parser},
     error::{ContextError, ErrorKind, ParseError, context},
     multi::fold_many0,
     number::streaming::{
@@ -243,8 +243,13 @@ pub fn parse_decimal_value<I: ParsableInput>(i: I) -> ParserResult<I, DecimalVal
     .parse(i)
 }
 
-fn make_str<I: Input<Item = u8>>(i: I) -> Result<String, std::string::FromUtf8Error> {
-    String::from_utf8(i.iter_elements().collect())
+fn make_str<I: Input<Item = u8>>(i: I) -> String {
+    let mut s = String::from_utf8(i.iter_elements().collect())
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+    while s.len() > MAX_SHORT_STRING_LENGTH {
+        s.pop();
+    }
+    s
 }
 
 /// Parse a [ShortString](../type.ShortString.html)
@@ -253,7 +258,7 @@ pub fn parse_short_string<I: ParsableInput>(i: I) -> ParserResult<I, ShortString
         "parse_short_string",
         // A u8 length prefix keeps it within the ShortString limit
         map(
-            map_res(flat_map(parse_short_short_uint, take), make_str),
+            map(flat_map(parse_short_short_uint, take), make_str),
             ShortString::from,
         ),
     )
@@ -536,6 +541,16 @@ mod test {
             parse_short_string(&[4, 116, 101, 115, 116][..]),
             Ok((EMPTY, "test".into()))
         );
+        assert_eq!(
+            parse_short_string(&[3, 255, 254, 253][..]),
+            Ok((EMPTY, "\u{FFFD}\u{FFFD}\u{FFFD}".into()))
+        );
+        let mut invalid = vec![255];
+        invalid.extend([255; 255]);
+        assert_eq!(
+            parse_short_string(&invalid[..]),
+            Ok((EMPTY, "\u{FFFD}".repeat(85).into()))
+        );
     }
 
     #[test]
@@ -594,6 +609,12 @@ mod test {
                 ][..]
             ),
             Ok((EMPTY, table))
+        );
+        let mut lossy = FieldTable::default();
+        lossy.insert("x-\u{FFFD}".into(), AMQPValue::Void);
+        assert_eq!(
+            parse_field_table(&[0, 0, 0, 5, 3, 120, 45, 255, 86][..]),
+            Ok((EMPTY, lossy))
         );
     }
 
