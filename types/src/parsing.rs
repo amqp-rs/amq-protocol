@@ -2,7 +2,7 @@ use crate::{flags::*, types::*, value::*};
 use nom::{
     self, Parser,
     bytes::streaming::take,
-    combinator::{all_consuming, complete, flat_map, map, map_opt, map_parser, map_res},
+    combinator::{all_consuming, complete, flat_map, map, map_opt, map_parser},
     error::{ContextError, ErrorKind, ParseError, context},
     multi::fold_many0,
     number::streaming::{
@@ -243,19 +243,28 @@ pub fn parse_decimal_value<I: ParsableInput>(i: I) -> ParserResult<I, DecimalVal
     .parse(i)
 }
 
-fn make_str<I: Input<Item = u8>>(i: I) -> Result<String, std::string::FromUtf8Error> {
-    String::from_utf8(i.iter_elements().collect())
-}
-
 /// Parse a [ShortString](../type.ShortString.html)
+///
+/// A short string is an octet string, which RabbitMQ relays from other
+/// clients without checking that it is UTF-8. Bytes that are not valid UTF-8
+/// are replaced with U+FFFD, as the RabbitMQ Java and .NET clients do, so that
+/// such a string, a header table key for instance, does not fail the frame
+/// that holds it. A replacement takes three bytes where the bytes it replaces
+/// may take one, so a decoded text over [MAX_SHORT_STRING_LENGTH] bytes is cut
+/// as [ShortString::truncated] does. The cut can remove the replacements too,
+/// so such a string may not show that bytes were lost.
 pub fn parse_short_string<I: ParsableInput>(i: I) -> ParserResult<I, ShortString> {
     context(
         "parse_short_string",
-        // A u8 length prefix keeps it within the ShortString limit
-        map(
-            map_res(flat_map(parse_short_short_uint, take), make_str),
-            ShortString::from,
-        ),
+        map(flat_map(parse_short_short_uint, take), |i: I| {
+            let bytes = i.iter_elements().collect::<Vec<u8>>();
+            // Valid UTF-8 is kept as is: the u8 length prefix keeps it within
+            // the ShortString limit
+            ShortString::truncated(
+                String::from_utf8(bytes)
+                    .unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned()),
+            )
+        }),
     )
     .parse(i)
 }
@@ -539,6 +548,29 @@ mod test {
     }
 
     #[test]
+    fn short_strings_that_are_not_utf8_are_decoded_lossily() {
+        assert_eq!(
+            parse_short_string(&[8, b'b', b'a', b'd', 0xff, 0xfe, b'k', b'e', b'y', 42][..]),
+            Ok((&[42][..], "bad\u{fffd}\u{fffd}key".into()))
+        );
+        // A truncated multi-byte sequence is one replacement
+        assert_eq!(
+            parse_short_string(&[3, b'a', 0xc3, b'b'][..]),
+            Ok((EMPTY, "a\u{fffd}b".into()))
+        );
+        // Each replacement takes three bytes: the decoded text is cut to the
+        // ShortString limit, at a char boundary, and the input is still
+        // consumed up to the end of the short string
+        let mut input = vec![255];
+        input.extend([0xff; 255]);
+        input.push(42);
+        let (rest, short_string) = parse_short_string(&input[..]).unwrap();
+        assert_eq!(rest, &[42][..]);
+        assert_eq!(short_string.as_str(), "\u{fffd}".repeat(85));
+        assert_eq!(short_string.len(), MAX_SHORT_STRING_LENGTH);
+    }
+
+    #[test]
     fn test_parse_long_string() {
         assert_eq!(
             parse_long_string(&[0, 0, 0, 0][..]),
@@ -591,6 +623,21 @@ mod test {
                 &[
                     0, 0, 0, 18, 4, 116, 101, 115, 116, 83, 0, 0, 0, 4, 116, 101, 115, 116, 2, 116,
                     116, 86
+                ][..]
+            ),
+            Ok((EMPTY, table))
+        );
+    }
+
+    #[test]
+    fn field_table_keys_that_are_not_utf8_do_not_fail_the_table() {
+        let mut table = FieldTable::default();
+        table.insert("a\u{fffd}".into(), AMQPValue::Boolean(true));
+        table.insert("ok".into(), AMQPValue::LongString(b"\xff".into()));
+        assert_eq!(
+            parse_field_table(
+                &[
+                    0, 0, 0, 14, 2, b'a', 0xff, b't', 1, 2, b'o', b'k', b'S', 0, 0, 0, 1, 0xff,
                 ][..]
             ),
             Ok((EMPTY, table))

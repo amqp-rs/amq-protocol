@@ -131,7 +131,11 @@ field table or array. Field table keys may use RabbitMQ's application-defined
 names. RabbitMQ relays field values from other clients unchecked, so parsing
 tolerates short strings containing NUL bytes and field tables with duplicate
 keys, keeping the last value; serialization rejects short strings containing
-NUL. In the same way, `parse_frame` hands frames breaking the channel rules to
+NUL. Short strings that are not valid UTF-8, such as a header table key, a
+routing key or a message id, are decoded lossily, with U+FFFD in place of the
+invalid bytes, as the RabbitMQ Java and .NET clients do, rather than failing
+the frame; such a string does not come back as the same bytes when it is sent
+again. In the same way, `parse_frame` hands frames breaking the channel rules to
 the caller, which can then report the violation, while `gen_frame` refuses to
 write them: `AMQPFrame::validate` names the broken rule, and its error gives
 the reply code that AMQP 0-9-1 assigns to it.
