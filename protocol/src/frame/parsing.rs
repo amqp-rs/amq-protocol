@@ -189,7 +189,7 @@ pub fn parse_content_header<I: ParsableInput>(i: I) -> ParserResult<I, AMQPConte
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::types::{ChannelId, Identifier};
+    use crate::types::{AMQPValue, ChannelId, FieldTable, Identifier, ShortString};
 
     #[test]
     fn test_protocol_header() {
@@ -520,6 +520,69 @@ mod test {
         assert_eq!(
             format!("{raw:?}"),
             "AMQPRawFrame { frame_type: Body, channel_id: 1, payload_len: 3, .. }"
+        );
+    }
+
+    /// Serialize the frame, with each `XY` in it replaced with bytes that are
+    /// not UTF-8, as RabbitMQ relays them from another client
+    fn serialize_with_invalid_utf8(frame: &AMQPFrame) -> Vec<u8> {
+        let mut buffer = gen_frame(frame)(Vec::new().into()).unwrap().into_inner().0;
+        for i in 0..buffer.len() - 1 {
+            if &buffer[i..i + 2] == b"XY" {
+                buffer[i..i + 2].copy_from_slice(&[0xff, 0xfe]);
+            }
+        }
+        buffer
+    }
+
+    #[test]
+    fn deliveries_with_short_strings_that_are_not_utf8_still_parse() {
+        let deliver = serialize_with_invalid_utf8(&AMQPFrame::Method(
+            1,
+            AMQPClass::Basic(basic::AMQPMethod::Deliver(basic::Deliver {
+                consumer_tag: "ctag".into(),
+                delivery_tag: 1,
+                redelivered: false,
+                exchange: "".into(),
+                routing_key: "keyXY".into(),
+            })),
+        ));
+        let Ok((_, AMQPFrame::Method(_, AMQPClass::Basic(basic::AMQPMethod::Deliver(deliver))))) =
+            parse_frame(deliver.as_slice())
+        else {
+            panic!("the deliver frame did not parse");
+        };
+        assert_eq!(deliver.delivery_tag, 1);
+        assert_eq!(deliver.routing_key.as_str(), "key\u{fffd}\u{fffd}");
+
+        let mut headers = FieldTable::default();
+        headers.insert("badXYkey".into(), AMQPValue::LongString("value".into()));
+        let header = serialize_with_invalid_utf8(&AMQPFrame::Header(
+            1,
+            AMQPContentHeader {
+                class_id: basic::CLASS_ID,
+                body_size: 4,
+                properties: basic::AMQPProperties::default()
+                    .with_message_id("idXY".into())
+                    .with_headers(headers),
+            },
+        ));
+        let Ok((_, AMQPFrame::Header(1, header))) = parse_frame(header.as_slice()) else {
+            panic!("the content header frame did not parse");
+        };
+        assert_eq!(header.body_size, 4);
+        assert_eq!(
+            header
+                .properties
+                .message_id()
+                .as_ref()
+                .map(ShortString::as_str),
+            Some("id\u{fffd}\u{fffd}")
+        );
+        let headers = header.properties.headers().as_ref().unwrap();
+        assert_eq!(
+            headers.inner().get("bad\u{fffd}\u{fffd}key"),
+            Some(&AMQPValue::LongString("value".into()))
         );
     }
 

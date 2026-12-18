@@ -91,8 +91,10 @@ deserialization reject nesting beyond 64 levels.
 RabbitMQ permits application-defined field table keys beyond the AMQP
 field-name grammar, so serialization must preserve any key a short string can
 carry (at most 255 bytes, without NUL). Parsing must accept what RabbitMQ
-relays unvalidated from other clients (NUL bytes in short strings, duplicate
-table keys with the last value winning, unused property bits); serialization
+relays unvalidated from other clients (NUL bytes in short strings; short
+strings that are not UTF-8, decoded lossily and cut to 255 bytes as
+`ShortString::truncated` does, since each U+FFFD takes three bytes; duplicate
+table keys with the last value winning; unused property bits); serialization
 rejects short strings containing NUL. Likewise, frame parsing returns frames
 that break the channel rules so that the caller can answer with
 `connection.close`, while frame serialization rejects them
